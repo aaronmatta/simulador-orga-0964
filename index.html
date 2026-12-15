@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="es-GT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Simulador de Organización Computacional 0964. Resuelve ejercicios de lógica digital y consulta el procedimiento paso a paso.">
+<title>Simulador de Organización Computacional · 0964</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1517;--rail:#111a1c;--surface:#162123;--line:#314043;--text:#edf4f0;--muted:#a7b8b4;--lime:#d5f58a;--ink:#1a240c;--mono:"Cascadia Mono",Consolas,monospace;--sans:"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.56 var(--sans)}[hidden]{display:none!important}
+a{color:inherit;text-decoration:none}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,details:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}.rail{padding:28px 20px;background:var(--rail);border-right:1px solid var(--line);position:sticky;top:0;align-self:start;height:100dvh;overflow:auto}
+.brand{display:flex;gap:12px;align-items:center;font-weight:750;letter-spacing:-.02em}.brand-icon{background:var(--lime);color:var(--ink);display:grid;place-items:center;width:40px;height:40px;border-radius:10px;font:700 15px var(--mono);flex:none}.brand small{display:block;color:var(--muted);font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
+.nav{display:grid;gap:5px;margin-top:28px}.nav a{display:block;border:1px solid transparent;padding:9px 11px;border-radius:8px;color:var(--muted);font-size:.88rem;line-height:1.25}.nav a:hover,.nav a[aria-current]{color:var(--lime);background:#202c25;border-color:#415340}.nav .subnav{margin-left:13px;border-left:1px solid var(--line);padding-left:12px;font-size:.78rem}.rail-foot{margin:28px 11px 0;color:var(--muted);font:.69rem var(--mono)}
+.main{width:min(1200px,100%);margin-inline:auto;padding:38px clamp(18px,4vw,60px) 52px;min-width:0}.crumb{font: .74rem var(--mono);color:var(--muted);display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:25px}.crumb a:hover{color:var(--lime)}
+.hero{position:relative;isolation:isolate;min-height:265px;padding:clamp(24px,4vw,48px);background:#182520;border:1px solid #3b5145;border-radius:20px;overflow:hidden;display:flex;align-items:center}.hero-copy{width: min(570px,62%);z-index:1}.hero h1,.tool-head h1{font-size:clamp(2.15rem,5vw,4.25rem);letter-spacing:-.065em;line-height:1.04;margin:0 0 16px}.hero p,.tool-head p{color:var(--muted);margin:0;max-width:66ch}.hero h1 span{color:var(--lime)}.chip{position:absolute;right:4%;top:50%;transform:translateY(-50%) rotate(-8deg);width:27%;aspect-ratio:1.12;background:radial-gradient(ellipse at center,#3c5136,#202c24);border:1px solid #849b63;border-radius:22px;box-shadow:0 0 0 10px #1b2923,0 0 0 11px #4b644b,0 0 38px #b1e97731;display:grid;place-content:center;text-align:center;color:var(--lime);font:700 clamp(1rem,3.8vw,3.4rem) var(--mono);letter-spacing:.13em}.chip:before,.chip:after{content:"";position:absolute;left:-17%;right:-17%;height:42%;background:repeating-linear-gradient(90deg,transparent 0 9%,#7e9769 9% 11%,transparent 11% 16%);z-index:-1}.chip:before{bottom:100%}.chip:after{top:100%}.chip small{color:#afc5a3;font-size:.28em;letter-spacing:.25em}
+.catalog-head{display:flex;gap:15px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:35px 0 16px}.catalog-head h2{margin:0;font-size:1.4rem;letter-spacing:-.03em}.search{min-width:210px;width:min(100%,300px)}
+.group{margin:24px 0}.group h2,.group h3{font-size:1rem;margin:0 0 9px;color:#c5d4cd}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}.card{padding:16px 17px 18px;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-height:143px;display:block;transition:border-color .15s,background .15s}.card:hover{border-color:#8da95f;background:#1e2b25}.card-icon{display:flex;align-items:center;justify-content:space-between;color:var(--lime);font:700 .91rem var(--mono);margin-bottom:12px}.card h3,.card h4{margin:0 0 5px;font-size:.97rem;color:var(--text)}.card p{margin:0;color:var(--muted);font-size:.83rem}
+.tool-head{margin-bottom:24px}.tool-head h1{font-size:clamp(2rem,5vw,3.45rem)}.workspace{display:grid;grid-template-columns:minmax(240px, .88fr) minmax(0,1.55fr);align-items:start;gap:16px}.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.6vw,26px);min-width:0}.panel h2{font-size:1.1rem;margin:0 0 18px;letter-spacing:-.02em}.fields{display:grid;gap:13px}.field{display:grid;gap:5px;color:#d5e4dc;font-size:.88rem}input,select{min-width:0;width:100%;padding:10px 12px;color:var(--text);background:#0e1719;border:1px solid #46585a;border-radius:8px}input:not([type=search]){font-family:var(--mono)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:1px solid #526365;padding:7px 13px;border-radius:8px;background:transparent;color:var(--text);font-weight:650;font-size:.87rem}.primary{background:var(--lime);border-color:var(--lime);color:var(--ink)}.button:hover{filter:brightness(1.15)}.answer{overflow-wrap:anywhere;margin:0 0 20px;background:#202f25;border-left:3px solid var(--lime);padding:15px;color:var(--lime);border-radius:6px;font:700 clamp(.96rem,2vw,1.2rem)/1.6 var(--mono)}
+.error{display:block;background:#3b2523;color:#ffd4ca;padding:11px 12px;border-radius:8px;margin:13px 0 0}.status{color:var(--muted)}.steps{padding-left:23px;margin:0 0 21px;color:#dce7e2}.steps li{padding-left:5px;margin:0 0 10px;overflow-wrap:anywhere}.steps li::marker{color:var(--lime);font-family:var(--mono)}.table-wrap{max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:10px 0 17px}.table-wrap:last-child{margin-bottom:0}
+table{width:100%;border-collapse:collapse;text-align:left;font: .79rem/1.45 var(--mono)}th,td{padding:9px 10px;border-bottom:1px solid #303e3e}th{background:#202d2d;color:#e2eddf;white-space:nowrap}td{color:#c6d4ce;min-width:38px}tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:#192728}.subtitle{font-size:.91rem;margin:18px 0 5px}.displays{display:flex;flex-wrap:wrap;gap:10px;padding:12px;background:#101a1c;border-radius:8px;margin-bottom:18px}.digit{position:relative;width:37px;height:62px}.segment{position:absolute;background:#263a30;border-radius:2px}.segment.on{background:var(--lime);box-shadow:0 0 6px #d5f58855}.sa,.sg,.sd{left:7px;width:23px;height:5px}.sa{top:2px}.sg{top:28px}.sd{top:54px}.sf,.sb,.se,.sc{width:5px;height:21px}.sf,.se{left:2px}.sb,.sc{right:2px}.sf,.sb{top:7px}.se,.sc{top:33px}
+.mobile-jump{display:none}.back{display:inline-block;margin-top:20px;color:var(--lime);font-weight:600;font-size:.87rem}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.empty{color:var(--muted);padding:8px 0}.skip{position:fixed;top:8px;left:8px;transform:translateY(-160%);z-index:5}.skip:focus{transform:none}
+@media(max-width:1030px){.layout{grid-template-columns:218px minmax(0,1fr)}.workspace{grid-template-columns:1fr}.main{padding-top:26px}}
+@media(max-width:700px){.layout{display:block}.rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:13px 17px;display:flex;justify-content:space-between;align-items:center;gap:9px}.nav,.rail-foot{display:none}.mobile-jump{display:block;max-width:49%}.mobile-jump select{font-size:.79rem;padding:7px 5px}.main{padding:23px 16px 35px}.crumb{margin-bottom:16px}.hero{min-height:220px}.hero h1{font-size:clamp(1.85rem,7vw,3.2rem)}.hero-copy{width:74%}.chip{right:1%;width:20%;opacity:.7}.hero p{font-size:.87rem}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:9px}.card{padding:13px;min-height:120px}.catalog-head{margin-top:25px}.search{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="button primary skip" href="#contenido">Saltar al contenido</a>
+<div class="layout">
+<aside class="rail" aria-label="Navegación de estudio">
+<a href="#inicio" class="brand"><span class="brand-icon" aria-hidden="true">01</span><span>Simulador ORGA<small>Organización · 0964</small></span></a>
+<nav class="nav" id="nav" aria-label="Temas"></nav>
+<label class="mobile-jump"><span class="sr-only">Ir a un tema</span><select id="jump" aria-label="Ir a un tema"></select></label>
+<p class="rail-foot">USAC · Organización Computacional</p>
+</aside>
+<main class="main" id="contenido" tabindex="-1"></main>
+</div>
+<noscript>Activa JavaScript en tu navegador para usar los solucionadores.</noscript>
+
+<script>
+'use strict';
+
+const digits = '0123456789ABCDEF';
+const bases = [[2,'Binario (2)'],[8,'Octal (8)'],[10,'Decimal (10)'],[16,'Hexadecimal (16)']];
+const result = (answer,steps,table,extra) => ({answer,steps,table,extra});
+const table = (headers,rows) => ({headers,rows});
+const bitString = (n, width=1) => n.toString(2).padStart(width,'0');
+const bit = value => Number(Boolean(value));
+const indices = n => Array.from({length:n},(_,i)=>i);
+const fromList = s => s.trim() ? s.trim().split(/[\s,;]+/) : [];
+function integer(s,min,max,label='El valor') {
+  if (!/^-?\d+$/.test(s) || !Number.isSafeInteger(Number(s)) || +s<min || +s>max)
+    throw Error(label+' debe ser un entero entre '+min+' y '+max+'.');
+  return +s;
+}
+function bits(s,min=1,max=min,label='La entrada') {
+  if (!/^[01]+$/.test(s) || s.length<min || s.length>max)
+    throw Error(label+' requiere '+(min===max?min:min+' a '+max)+' bits.');
+  return s;
+}
+function list(s,max) {
+  return [...new Set(fromList(s).map(x=>integer(x,0,max,'Cada índice')))].sort((a,b)=>a-b);
+}
+function convert({value,from,to,places}) {
+  const origin=+from, target=+to, limit=integer(places,1,64,'Las posiciones');
+  const input=value.toUpperCase().replace(',','.');
+  if (!/^-?[0-9A-F]*\.?[0-9A-F]*$/.test(input) || !/[0-9A-F]/.test(input) || input.length>65)
+    throw Error('Escribe un número de hasta 64 dígitos con punto o coma decimal.');
+  const negative=input.startsWith('-');
+  const [whole,fraction='']=input.replace('-','').split('.');
+  const read = s => [...s].reduce((n,d)=>{
+    const digit=digits.indexOf(d);
+    if (digit>=origin) throw Error('El dígito '+d+' no pertenece a la base '+origin+'.');
+    return n*BigInt(origin)+BigInt(digit);
+  },0n);
+  const denominator=BigInt(origin)**BigInt(fraction.length);
+  let number=read(whole), remainder=read(fraction), rendered='', decimal='';
+  const numerator=number*denominator+remainder;
+  const rows=[];
+  do {
+    const q=number/BigInt(target), r=number%BigInt(target);
+    rendered=digits[Number(r)]+rendered;
+    rows.push(['Entera',number+' ÷ '+target,q,digits[Number(r)]]);
+    number=q;
+  } while(number);
+  const seen=new Map();
+  let repeating;
+  while(remainder && decimal.length<limit){
+    if(seen.has(remainder)){repeating=seen.get(remainder);break;}
+    seen.set(remainder,decimal.length);
+    const product=remainder*BigInt(target);
+    const d=digits[Number(product/denominator)];
+    rows.push(['Fraccionaria',remainder+'/'+denominator+' × '+target,d,(product%denominator)+'/'+denominator]);
+    decimal+=d;
+    remainder=product%denominator;
+  }
+  if(remainder && repeating===undefined && seen.has(remainder)) repeating=seen.get(remainder);
+  if(repeating!==undefined) decimal=decimal.slice(0,repeating)+'('+decimal.slice(repeating)+')';
+  else if(remainder) decimal+='…';
+  return result((negative&&numerator?'-':'')+rendered+(decimal?'.'+decimal:'')+' en base '+target,
+    ['Expande por pesos de base '+origin+'. Cada dígito a distancia k del punto aporta d × '+origin+'ᵏ. La magnitud exacta es '+numerator+'/'+denominator+'.',
+    'Divide la parte entera entre '+target+' y lee los residuos de abajo hacia arriba.',
+    'Multiplica la fracción por '+target+' y lee los dígitos en el orden obtenido. El paréntesis indica un período y … indica truncamiento.',
+    ...(negative?['Conserva el signo negativo para un valor distinto de cero.']:[])],
+    table(['Parte','Operación','Cociente / dígito','Residuo / fracción'],rows));
+}
+function complement({value,base}) {
+  const r=+base, s=value.toUpperCase();
+  if(!s || s.length>32 || [...s].some(x=>digits.indexOf(x)<0 || digits.indexOf(x)>=r))
+    throw Error('Usa de 1 a 32 dígitos de la base '+r+'. Los ceros iniciales cuentan.');
+  const n=[...s].reduce((acc,d)=>acc*BigInt(r)+BigInt(digits.indexOf(d)),0n), mod=BigInt(r)**BigInt(s.length);
+  const show=n=>n.toString(r).toUpperCase().padStart(s.length,'0');
+  return result('C(r−1) = '+show(mod-1n-n)+' · C(r) = '+show((mod-n)%mod),
+    ['El ancho es de '+s.length+' dígitos. El módulo rⁿ vale '+mod+' en decimal.',
+     'Resta cada dígito de '+digits[r-1]+' para obtener C(r−1).',
+     'Suma uno al resultado y conserva el ancho original para obtener C(r).'],
+    table(['Dígito','Cálculo','Complemento'],[...s].map(d=>[d,digits[r-1]+' − '+d,digits[r-1-digits.indexOf(d)]])));
+}
+function signed({value,width}) {
+  const n=integer(width,2,32,'El ancho'), bound=2**(n-1);
+  const x=integer(value,-bound,bound-1);
+  const mag=Math.abs(x), display=mag>=bound?'No representable':(x<0?'1':'0')+bitString(mag,n-1);
+  const one=mag>=bound?'No representable':bitString(x<0?2**n-1-mag:mag,n);
+  const two=bitString(x<0?2**n+x:x,n);
+  return result('C₂ = '+two,['Reserva el bit más significativo para el signo en signo-magnitud. La magnitud binaria es '+bitString(mag)+'.',
+    'Para un negativo, complemento a uno invierte cada bit de la magnitud escrita en n bits, si la representación admite el valor.',
+    'En complemento a dos, para un valor negativo calcula 2ⁿ − |x|. Para un no negativo, conserva la magnitud.'],
+    table(['Representación','Rango','Patrón'],[['Signo-magnitud',(-bound+1)+' a '+(bound-1),display],['Complemento a uno',(-bound+1)+' a '+(bound-1),one],['Complemento a dos',-bound+' a '+(bound-1),two]]));
+}
+function codes({mode,value}) {
+  if (mode==='ascii'){
+    if (!value.length || value.length>32 || [...value].some(c=>c.codePointAt(0)>127))
+      throw Error('Introduce de 1 a 32 caracteres ASCII de 7 bits.');
+    const rows=[...value].map(c=>[c===' '?'␠':c,c.codePointAt(0),bitString(c.codePointAt(0),7),c.codePointAt(0).toString(16).toUpperCase().padStart(2,'0')]);
+    return result(rows.map(r=>r[2]).join(' '),['Busca el código decimal de cada carácter en ASCII.','Convierte cada código a binario y completa a 7 bits.'],table(['Carácter','Decimal','ASCII de 7 bits','Hexadecimal'],rows));
+  }
+  if (mode==='bcd'){
+    if(!/^[0-9]{1,32}$/.test(value)) throw Error('Escribe hasta 32 dígitos decimales sin signo.');
+    const rows=[...value].map(d=>[d,bitString(+d,4)]);
+    return result(rows.map(r=>r[1]).join(' '),['Separa los dígitos decimales.','Convierte cada dígito a binario de 4 bits con pesos 8, 4, 2 y 1.'],table(['Dígito','BCD 8421'],rows));
+  }
+  const input=bits(value,mode==='gray-bcd'?4:1,mode==='gray-bcd'?4:32), out=[+input[0]];
+  const rows=[[input.length-1,input[0],'Copia MSB',out[0]]];
+  for(let i=1;i<input.length;i++){
+    const left=mode==='to-gray'?+input[i-1]:out[i-1];
+    out.push(left^+input[i]);
+    rows.push([input.length-1-i,input[i],left+' ⊕ '+input[i],out[i]]);
+  }
+  const answer=out.join(''), number=parseInt(answer,2);
+  return result(mode==='gray-bcd'?(number<=9?'BCD = '+answer+' · Z = 0':'Sin dígito BCD válido · Z = 1'):answer,
+    ['Copia el bit más significativo.',
+     mode==='to-gray'?'Cada bit Gray es el XOR de dos bits binarios de entrada consecutivos.':'Cada bit binario se obtiene con el XOR del bit binario anterior y el bit Gray actual.',
+     ...(mode==='gray-bcd'?['El binario obtenido vale '+number+'. Activa Z si el valor supera 9.']:[])],
+    table(['Bit','Entrada','Operación','Salida'],rows));
+}
+function bcdAdd({a,b}) {
+  if(!/^\d{1,20}$/.test(a)||!/^\d{1,20}$/.test(b)) throw Error('Introduce dos enteros decimales sin signo de hasta 20 dígitos.');
+  const n=Math.max(a.length,b.length), A=a.padStart(n,'0'), B=b.padStart(n,'0'), rows=[];
+  let carry=0, digitsOut='';
+  for(let i=n-1;i>=0;i--){
+    const cin=carry, sum=+A[i]+ +B[i]+cin, adjust=sum>9?6:0, corrected=sum+adjust;
+    carry=bit(corrected>=16);
+    const group=bitString(corrected%16,4);
+    rows.push([n-i,A[i],B[i],cin,bitString(sum,5),adjust?'00110':'00000',group,carry]);
+    digitsOut=(corrected%16)+digitsOut;
+  }
+  if(carry)digitsOut=carry+digitsOut;
+  return result(digitsOut+' · '+[...digitsOut].map(d=>bitString(+d,4)).join(' '),
+    ['Suma cada par de dígitos desde la derecha, incluyendo el acarreo anterior.',
+    'Cuando la suma supera 9, agrega 0110₂ para corregir el grupo BCD. Conserva los 4 bits bajos y propaga el bit superior.'],
+    table(['Columna','A','B','Cᵢ','Suma binaria','Ajuste','BCD','Cᵢ₊₁'],rows));
+}
+const gateFns={AND:(a,b)=>a&b,OR:(a,b)=>a|b,NOT:a=>1-a,NAND:(a,b)=>1-(a&b),NOR:(a,b)=>1-(a|b),XOR:(a,b)=>a^b,XNOR:(a,b)=>1-(a^b)};
+const gateRules={AND:'A · B',OR:'A + B',NOT:"A′",NAND:"(A · B)′",NOR:"(A + B)′",XOR:'A ⊕ B',XNOR:"(A ⊕ B)′"};
+function gates({gate,a,b,family}){
+  const A=+a,B=+b, f=gateFns[gate];
+  const nand={NOT:'NAND(A,A)',AND:'NAND(P,P), P = NAND(A,B)',OR:'NAND(NAND(A,A),NAND(B,B))',NAND:'NAND(A,B)',NOR:'NAND(P,P), P = NAND(NAND(A,A),NAND(B,B))',XOR:'NAND(NAND(A,P),NAND(B,P)), P = NAND(A,B)',XNOR:'NAND(X,X), X = NAND(NAND(A,P),NAND(B,P)), P = NAND(A,B)'};
+  const nor={NOT:'NOR(A,A)',AND:'NOR(NOR(A,A),NOR(B,B))',OR:'NOR(P,P), P = NOR(A,B)',NAND:'NOR(P,P), P = NOR(NOR(A,A),NOR(B,B))',NOR:'NOR(A,B)',XNOR:'NOR(NOR(A,P),NOR(B,P)), P = NOR(A,B)',XOR:'NOR(X,X), X = NOR(NOR(A,P),NOR(B,P)), P = NOR(A,B)'};
+  const unary=gate==='NOT';
+  return result('Y = '+f(A,B),['La expresión de '+gate+' es '+gateRules[gate]+'. Sustituye A = '+A+(unary?'.':' y B = '+B+'.'),
+    'Implementación con '+family+': '+(family==='NAND'?nand:nor)[gate]+'. Para invertir una señal, une las dos entradas de una compuerta '+family+'.'],
+    table(unary?['A','Y']:['A','B','Y'],unary?[0,1].map(x=>[x,f(x)]):indices(4).map(i=>[i>>1,i&1,f(i>>1,i&1)])));
+}
+function parseExpression(source) {
+  const clean=source.toUpperCase().replace(/\s/g,'').replace(/[·∧]/g,'*').replace(/[+∨]/g,'|').replace(/⊕/g,'^').replace(/¬/g,'!').replace(/[’′]/g,"'");
+  if(!clean || clean.length>240 || /[^A-F01*|^!'~()&]/.test(clean)) throw Error('Usa variables A–F, bits 0/1, +, ·, ⊕, !, prima o paréntesis.');
+  const tokens=[...clean];
+  let pos=0;
+  const peek=()=>tokens[pos]??'';
+  function atom(){
+    const t=peek();
+    if(t==='!'||t==='~'){pos++;return {op:'!',left:atom()};}
+    let node;
+    if(t==='('){
+      pos++;node=expr(0);
+      if(peek()!==')')throw Error('Falta cerrar un paréntesis.');
+      pos++;
+    } else if(/^[A-F01]$/.test(t)){pos++;node={op:t};}
+    else throw Error('Se esperaba una variable, un bit o un paréntesis.');
+    while(peek()==="'"){pos++;node={op:'!',left:node};}
+    return node;
+  }
+  const levels={'|':1,'^':2,'*':3,'&':3};
+  function expr(min){
+    let left=atom();
+    while(peek()){
+      const implicit=/^[A-F01(!~]$/.test(peek());
+      const current=implicit?'*':peek(), level=levels[current];
+      if(!level||level<min)break;
+      if(!implicit)pos++;
+      left={op:current,left,right:expr(level+1)};
+    }
+    return left;
+  }
+  const tree=expr(0);
+  if(pos!==tokens.length)throw Error('Revisa los operadores y paréntesis de la expresión.');
+  return tree;
+}
+function evalExpression(node,values){
+  const {op,left,right}=node;
+  if(!left)return /^[01]$/.test(op)?+op:values[op];
+  const a=evalExpression(left,values);
+  if(op==='!')return 1-a;
+  const b=evalExpression(right,values);
+  return op==='|'?a|b:op==='^'?a^b:a&b;
+}
+function demorgan(node,invert=false){
+  const {op,left,right}=node;
+  if(!left)return invert?(op==='0'?'1':op==='1'?'0':op+'′'):op;
+  if(op==='!')return demorgan(left,!invert);
+  if(op==='^'&&invert)return '('+demorgan(left)+' ⊙ '+demorgan(right)+')';
+  const symbol=op==='^'?'⊕':(op==='|')!==invert?'+':'·';
+  return '('+demorgan(left,invert)+' '+symbol+' '+demorgan(right,invert)+')';
+}
+function booleanSolve({expression}){
+  const ast=parseExpression(expression);
+  const vars=[...new Set(expression.toUpperCase().match(/[A-F]/g)??[])].sort();
+  const rows=indices(2**vars.length).map(i=>{
+    const values=vars.length?[...bitString(i,vars.length)].map(Number):[];
+    return [i,...values,evalExpression(ast,Object.fromEntries(vars.map((v,j)=>[v,values[j]])))];
+  });
+  return result('F = '+demorgan(ast),['Evalúa en orden: negación, AND, XOR y OR. Los paréntesis fijan el orden local.',
+    'Aplica De Morgan al distribuir negaciones y cancela las dobles negaciones. ⊙ representa XNOR.',
+    'Las filas con F = 1 son minitérminos y las filas con F = 0 son maxitérminos.',
+    'Σm('+rows.filter(r=>r.at(-1)).map(r=>r[0]).join(', ')+') · ΠM('+rows.filter(r=>!r.at(-1)).map(r=>r[0]).join(', ')+')'],
+    table(['m',...vars,'F'],rows));
+}
+
+
+function minimize(n,required,dc){
+  const rows=[], primes=new Map(), wanted=new Set(required);
+  let round=new Set([...required,...dc].map(x=>bitString(x,n))), level=1;
+  while(round.size){
+    const group=[...round].sort(), used=new Set(), next=new Set();
+    for(let i=0;i<group.length;i++)for(let j=i+1;j<group.length;j++){
+      const a=group[i],b=group[j], diff=indices(n).filter(k=>a[k]!==b[k]);
+      if(diff.length!==1||a[diff[0]]==='–'||b[diff[0]]==='–')continue;
+      const k=diff[0];
+      next.add(a.slice(0,k)+'–'+a.slice(k+1));
+      used.add(a);used.add(b);
+    }
+    for(const pattern of group){
+      rows.push([level,pattern,used.has(pattern)?'Se combina':'Implicante primo']);
+      if(used.has(pattern))continue;
+      const covered=required.filter(x=>matches(pattern,x,n));
+      if(covered.length)primes.set(pattern,covered);
+    }
+    round=next;level++;
+  }
+  const entries=[...primes], byTerm=new Map(required.map(x=>[x,entries.filter(([,covered])=>covered.includes(x))]));
+  let best, score=Infinity;
+  const seen=new Map();
+  function search(left,selection,cost){
+    if(cost>=score)return;
+    if(!left.size){best=selection;score=cost;return;}
+    const key=[...left].sort((a,b)=>a-b).join(',');
+    if((seen.get(key)??Infinity)<=cost)return;
+    seen.set(key,cost);
+    const next=[...left].sort((a,b)=>byTerm.get(a).length-byTerm.get(b).length)[0];
+    for(const [pattern,covered] of byTerm.get(next)){
+      search(new Set([...left].filter(x=>!covered.includes(x))),[...selection,pattern],
+        cost+1000+[...pattern].filter(x=>x!=='–').length);
+    }
+  }
+  const essential=[...new Set(required.filter(x=>byTerm.get(x).length===1).map(x=>byTerm.get(x)[0][0]))];
+  essential.forEach(p=>primes.get(p).forEach(x=>wanted.delete(x)));
+  search(wanted,essential,0);
+  return {selected:(best??[]).sort(),rows,primes,essential};
+}
+function matches(pattern,x,n){
+  const binary=bitString(x,n);
+  return [...pattern].every((p,i)=>p==='–'||p===binary[i]);
+}
+function formatCover(selected,vars,pos){
+  if(!selected.length)return pos?'1':'0';
+  return selected.map(p=>{
+    const terms=[...p].flatMap((v,i)=>v==='–'?[]:[vars[i]+(v===(pos?'1':'0')?'′':'')]);
+    return pos?(terms.length?'('+terms.join(' + ')+')':'0'):(terms.join('·')||'1');
+  }).join(pos?' · ':' + ');
+}
+function logicMap({width,terms,dc,form},method='map'){
+  const n=integer(width,2,method==='map'?4:5,'Cantidad de variables'), max=2**n-1;
+  const specified=list(terms,max), dont=list(dc,max);
+  if(specified.some(x=>dont.includes(x)))throw Error('Los términos de la función y los indiferentes deben ser disjuntos.');
+  const pos=form==='POS',vars='ABCDE'.slice(0,n), solution=minimize(n,specified,dont);
+  const {selected,rows,primes,essential}=solution;
+  const gray=k=>indices(2**k).map(i=>bitString(i^(i>>1),k));
+  const left=Math.floor(n/2), r=gray(left), c=gray(n-left);
+  const map=table([vars.slice(0,left)+' \\ '+vars.slice(left),...c],r.map(y=>[y,...c.map(x=>{
+    const m=parseInt(y+x,2);
+    const state=dont.includes(m)?'X':specified.includes(m)?(pos?'0':'1'):(pos?'1':'0');
+    const groups=selected.flatMap((p,i)=>matches(p,m,n)?['G'+(i+1)]:[]);
+    return state+' · m'+m+(groups.length?' · '+groups.join(', '):'');
+  })]));
+  return result('F = '+formatCover(selected,vars,pos),[
+    method==='map'?'Ordena filas y columnas en Gray. Los extremos son adyacentes. Agrupa '+(pos?'ceros':'unos')+' en rectángulos de tamaño potencia de dos.':'Combina términos que difieran en un solo bit. Sustituye el bit que cambia por un guion. Repite hasta obtener los implicantes primos.',
+    'Usa X cuando ayude a agrupar. Cada término obligatorio debe quedar cubierto.',
+    essential.length?'Implicantes esenciales: '+essential.join(', ')+'.':'Esta entrada no requiere seleccionar implicantes esenciales.',
+    'La cobertura minimiza primero la cantidad de términos y después la cantidad de literales. '+(pos?'En cada suma, un bit fijo 1 produce una variable negada.':'En cada producto, un bit fijo 0 produce una variable negada.')],
+    method==='map'?map:table(['Ronda','Patrón','Acción'],rows),
+    {caption:'Grupos elegidos',table:table(['Grupo','Patrón','Índices obligatorios'],selected.map((p,i)=>['G'+(i+1),p,primes.get(p).join(', ')]))});
+}
+function design({width,outputs,delay}){
+  const n=integer(width,2,4,'Cantidad de entradas'), vars='ABCD'.slice(0,n), t=integer(delay,0,10000,'Retardo por compuerta'), max=2**n-1;
+  const sets=outputs.split(';').map(x=>list(x,max));
+  if(sets.length>4)throw Error('Escribe hasta cuatro salidas separadas por punto y coma.');
+  const covers=sets.map(set=>minimize(n,set,[]).selected);
+  const all=[...new Set(covers.flat())];
+  const shared=all.filter(p=>covers.filter(c=>c.includes(p)).length>1).map(p=>formatCover([p],vars,false));
+  const complemented = [...vars].filter((_,i)=>all.some(p=>p[i]==='0'));
+  const usedGates=all.filter(p=>[...p].filter(x=>x!=='–').length>1).length+covers.filter(c=>c.length>1).length+complemented.length;
+  const levels=covers.map(c=>Math.max(0,...c.map(p=>bit(p.includes('0'))+bit([...p].filter(x=>x!=='–').length>1)))+bit(c.length>1));
+  return result(covers.map((c,i)=>'F'+i+' = '+formatCover(c,vars,false)).join(' | '),[
+    'Define las entradas en orden '+[...vars].join(', ')+' y las salidas F0 a F'+(sets.length-1)+'.',
+    'Construye la tabla: marca 1 cuando el índice aparece en la lista de minitérminos de la salida.',
+    'Minimiza cada salida en SOP. '+(shared.length?'Reutiliza los productos idénticos '+shared.join(', ')+'.':'Las expresiones obtenidas no comparten productos idénticos.'),
+    'Implementa productos con AND y combínalos con OR. Modelo: compuertas de múltiples entradas, '+t+' ns por compuerta y NOT compartidas. Estimación de compuertas: '+usedGates+'.'],
+    table(['m',...vars,...sets.map((_,i)=>'F'+i)],indices(max+1).map(i=>[i,...bitString(i,n),...sets.map(s=>bit(s.includes(i)))])),
+    {caption:'Implementación por salida',table:table(['Salida','Fan-in máximo','Niveles con NOT','Retardo estimado'],covers.map((c,i)=>['F'+i,Math.max(c.length>1?c.length:0,...c.map(p=>[...p].filter(x=>x!=='–').length)),levels[i],levels[i]*t+' ns']))});
+}
+function addBits({a,b,mode,cin}){
+  const n=bits(a,1,32,'A').length;
+  bits(b,n,n,'B');
+  const subtract=mode==='subtract', carry0=subtract?1:+cin;
+  const A=[...a].reverse().map(Number), raw=[...b].reverse().map(Number);
+  const B=raw.map(x=>subtract?1-x:x), rows=[], carries=[carry0], s=[];
+  const propagate=A.map((x,i)=>x^B[i]), generate=A.map((x,i)=>x&B[i]);
+  for(let i=0;i<n;i++){
+    const p=propagate[i],g=generate[i],c=carries[i];
+    let next=g|(p&c);
+    const expanded=['G'+i];
+    if(mode==='cla'){
+      for(let j=i-1;j>=0;j--)expanded.push(propagate.slice(j+1,i+1).map((_,k)=>'P'+(j+1+k)).reverse().join('·')+'·G'+j);
+      expanded.push(propagate.slice(0,i+1).map((_,k)=>'P'+k).reverse().join('·')+'·C0');
+      next=generate.slice(0,i+1).reduce((acc,g,j)=>acc|(g&propagate.slice(j+1,i+1).reduce((u,v)=>u&v,1)),
+        carry0&propagate.slice(0,i+1).reduce((u,v)=>u&v,1));
+    }
+    carries.push(next);s.push(p^c);
+    rows.push([i,A[i],raw[i],B[i],p,g,c,s[i],next,...(mode==='cla'?[expanded.join(' + ')]:[])]);
+  }
+  const out=s.reverse().join(''), carry=carries[n], overflow=carry^carries[n-1];
+  return result('S = '+out+' · Cₒᵤₜ = '+carry+' · V = '+overflow,[
+    subtract?'Invierte B y fija C₀ = 1 para calcular A + B′ + 1. En la resta sin signo, préstamo = '+(1-carry)+'.':'Fija C₀ = '+carry0+' y procesa desde el bit menos significativo.',
+    'Por cada bit calcula Pᵢ = Aᵢ ⊕ Bᵢ efectivo, Gᵢ = Aᵢ · Bᵢ efectivo y Sᵢ = Pᵢ ⊕ Cᵢ.',
+    mode==='cla'?'Expande Cᵢ₊₁ = Gᵢ + Pᵢ·Cᵢ hasta C₀. La última columna muestra la expansión del acarreo anticipado.':'Calcula Cᵢ₊₁ = Gᵢ + Pᵢ·Cᵢ y úsalo en la siguiente etapa.',
+    'El acarreo final es '+carry+'. El overflow con signo en C₂ es el XOR entre el acarreo que entra y el que sale del bit de signo.'],
+    table(['i','Aᵢ','Bᵢ','B efectivo','Pᵢ','Gᵢ','Cᵢ','Sᵢ','Cᵢ₊₁',...(mode==='cla'?['Expansión CLA']:[])],rows));
+}
+function traffic({mode,selector,data,terms}){
+  const sel=bits(selector,1,4,'El selector'), count=2**sel.length, index=parseInt(sel,2);
+  if(mode==='demux'){
+    const d=+bits(data,1,1,'El dato'), rows=indices(count).map(i=>['Y'+i,bitString(i,sel.length),i===index?d:0]);
+    return result('Y'+index+' = '+d+' · restantes = 0',['Convierte '+sel+'₂ a '+index+'.','Conecta el dato a la salida seleccionada. Las demás quedan en 0.'],table(['Salida','Selección','Valor'],rows));
+  }
+  const selected=mode==='synth'?list(terms,count-1):null;
+  const entries=selected?indices(count).map(i=>bit(selected.includes(i))):[...bits(data,count,count,'Datos D₀ a Dₙ')].map(Number);
+  return result('Y = D'+index+' = '+entries[index],[
+    mode==='synth'?'Conecta Dᵢ a 1 si i pertenece a los minitérminos, y a 0 en otro caso.':'Lee los datos de izquierda a derecha, comenzando en D₀.',
+    'Convierte el selector '+sel+'₂ a '+index+'. La salida copia el dato D'+index+'.'],
+    table(['Datos','Selección','Valor'],entries.map((x,i)=>['D'+i,bitString(i,sel.length),x])));
+}
+function decoder({value,enable,polarity,form,terms}){
+  const input=bits(value,1,4,'La entrada'), count=2**input.length, address=parseInt(input,2), enableBit=+enable;
+  const low=polarity==='low', selected=list(terms,count-1), pos=form==='POS';
+  const rows=indices(count).map(i=>[i,bitString(i,input.length),low?1-bit(enableBit&&i===address):bit(enableBit&&i===address)]);
+  const termValues=selected.map(i=>rows[i][2]);
+  const output=low?(pos?termValues.every(Boolean):termValues.some(x=>!x)):(pos?!termValues.some(Boolean):termValues.some(Boolean));
+  return result((enableBit?'Y'+address+' activa':'Sin salida activa')+' · F = '+bit(output),[
+    'Interpreta los bits de dirección como '+address+' en decimal y revisa la habilitación.',
+    ...(input.length===4?['Con dos bloques 3:8, el bit más significativo selecciona el bloque '+(address<8?'bajo':'alto')+' y los 3 bits restantes seleccionan la línea local '+(address%8)+'.']:[]),
+    'Conecta las líneas seleccionadas mediante '+(low?(pos?'AND':'NAND'):(pos?'NOR':'OR'))+' para '+form+'.',
+    'Las salidas mostradas y F reflejan la habilitación aplicada.'],
+    table(['Salida i','Dirección','Nivel eléctrico Yᵢ'],rows));
+}
+const segments=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
+function display({value,polarity,control,segment,suppress}){
+  if(!/^[0-9]{1,8}$/.test(value))throw Error('Escribe de 1 a 8 dígitos decimales.');
+  const rows=[],patterns=[];
+  let leading=true;
+  for(const [i,d] of [...value].entries()){
+    const blank=control==='blank'||(control==='normal'&&suppress==='1'&&leading&&d==='0'&&i<value.length-1);
+    const active=control==='test'?'abcdefg':blank?'':segments[+d];
+    patterns.push(active);
+    const levels=[...'abcdefg'].map(s=>bit(active.includes(s))^(polarity==='low'?1:0));
+    rows.push([i+1,d,bitString(+d,4),active||'Apagado',...levels]);
+    if(d!=='0')leading=false;
+  }
+  const minterms=indices(10).filter(i=>segments[i].includes(segment)), dc=[10,11,12,13,14,15];
+  const cover=minimize(4,minterms,dc);
+  const formula=formatCover(cover.selected,'DCBA',false);
+  return result('Segmento '+segment+' = '+(polarity==='low'?'¬('+formula+')':formula),
+    ['Convierte cada dígito a BCD DCBA y consulta su patrón de segmentos.',
+    'Los estados 10 a 15 son indiferentes para la síntesis de la función normal del segmento '+segment+'. La prueba de lámparas y el apagado cambian la visualización sin cambiar esa ecuación.',
+    'Para esta polaridad, un '+(polarity==='low'?'0':'1')+' eléctrico enciende un segmento.',
+    'La supresión de ceros conserva el dígito de unidades cuando todos los dígitos son cero.'],
+    table(['Posición','Dígito','BCD','Encendidos',...'abcdefg'],rows),{patterns});
+}
+function priority({value,polarity,mask}){
+  const input=bits(value,4,8,'Entradas de prioridad');
+  if(input.length!==4&&input.length!==8)throw Error('Usa exactamente 4 u 8 entradas.');
+  const low=polarity==='low', width=input.length===4?2:3;
+  const rows=[...input].map((x,i)=>[input.length-1-i,x,bit(+x===(low?0:1)),i===0&&mask==='1'?'Bloqueada':'Habilitada']);
+  const winner=rows.find(r=>r[2]&&r[3]==='Habilitada'), logical=winner?bitString(winner[0],width):'X'.repeat(width);
+  const pins=winner&&low?[...logical].map(x=>1-Number(x)).join(''):logical;
+  return result(winner?'I'+winner[0]+' · código '+logical+' · V = 1':'Sin entrada válida · V = 0',[
+    'Interpreta las entradas de izquierda a derecha, desde el índice más alto hasta I₀. Nivel activo = '+(low?0:1)+'.',
+    'Aplica la máscara al índice superior y elige la primera entrada activa disponible.',
+    winner?'El índice codificado es '+logical+'. En la polaridad seleccionada, los pines de código son '+pins+'.':'El código es indiferente cuando V = 0 en este modelo lógico.',
+    ...(input.length===4?['Con entradas normalizadas, T = I₃·M′, Y₁ = T + I₂, Y₀ = T + I₂′·I₁, V = T + I₂ + I₁ + I₀.']:[])],
+    table(['Entrada','Nivel','Activa','Máscara'],rows.map(r=>['I'+r[0],...r.slice(1)])));
+}
+function compare({a,b}){
+  const n=bits(a,1,32,'A').length;bits(b,n,n,'B');
+  const rows=[];let state='=';
+  for(let i=n;i>0;i-=4){
+    const lo=Math.max(0,i-4), A=a.slice(lo,i),B=b.slice(lo,i), local=A===B?'=':A>B?'>':'<', old=state;
+    if(local!=='=')state=local;
+    rows.push([n-lo-1+'…'+(n-i),A,B,[...A].map((x,j)=>bit(x===B[j])).join(''),old,local,state]);
+  }
+  return result('A '+state+' B · (>, =, <) = '+['>','=','<'].map(x=>bit(x===state)).join(', '),[
+    'Inicializa el comparador de menor peso con entradas de cascada (>, =, <) = (0, 1, 0).',
+    'Cada XNOR produce 1 si los bits de ese par son iguales. Un bloque igual propaga la decisión de la etapa previa.',
+    'Pasa las salidas desde el bloque bajo hacia el alto. Un bloque de mayor peso decide cuando sus operandos difieren.'],
+    table(['Bits','A','B','XNOR','Cascada entrante','Comparación local','Cascada saliente'],rows));
+}
+function range({value,lower,upper}){
+  const x=integer(value,0,255,'X'),lo=integer(lower,0,255,'El límite inferior'),hi=integer(upper,0,255,'El límite superior');
+  if(lo>hi)throw Error('El límite inferior debe ser menor o igual al superior.');
+  const a=bit(x>=lo), b=bit(x<=hi);
+  return result('R = '+(a&b),['Representa X con 8 bits: '+bitString(x,8)+'.','En la primera cascada, activa A si X > L o X = L. En la segunda, activa B si X < U o X = U.','Combina ambas condiciones con AND para obtener R.'],
+    table(['Límite','Binario','Relación de X','Condición'],[[lo,bitString(lo,8),x===lo?'=':x>lo?'>':'<',a],[hi,bitString(hi,8),x===hi?'=':x>hi?'>':'<',b]]));
+}
+function argmax({value}){
+  const values=fromList(value);
+  if(values.length!==4)throw Error('Escribe cuatro puntuaciones S₀ a S₃.');
+  const scores=values.map((x,i)=>integer(x,0,15,'S'+i)), rows=[];
+  function match(a,b,level){
+    const winner=scores[a]>=scores[b]?a:b;
+    rows.push([level,'S'+a,scores[a],'S'+b,scores[b],'S'+winner]);
+    return winner;
+  }
+  const winner=match(match(0,1,1),match(2,3,1),2);
+  return result('Clase '+winner+' · '+bitString(winner,2)+'₂ · puntuación '+scores[winner],[
+    'Compara las parejas S₀/S₁ y S₂/S₃ en paralelo. Cada MUX conserva la puntuación y el índice del ganador.',
+    'Compara los dos ganadores en el segundo nivel.',
+    'Si dos puntuaciones son iguales, conserva el índice menor.'],
+    table(['Nivel','Clase','Puntuación','Clase','Puntuación','Ganador'],rows));
+}
+function sequential({type,initial,clocks,inputs}){
+  const values=fromList(inputs), clock=bits(clocks,1,64,'CLK o habilitación');
+  if(values.length!==clock.length)throw Error('Proporciona un grupo de entradas por cada muestra de CLK.');
+  const pair=['SR-NOR','SR-NAND','SR','JK'].includes(type);
+  values.forEach(x=>bits(x,pair?2:1,pair?2:1,'Entrada por muestra'));
+  const latch=type.startsWith('SR-'), low=type==='SR-NAND';
+  let q=+initial, prev=0;
+  const rows=values.map((x,i)=>{
+    const level=+clock[i], event=latch?level===1:prev===0&&level===1, before=q;
+    prev=level;
+    let detail=event?'Conservar':latch?'Habilitación en 0':'Sin flanco ascendente';
+    if(event){
+      const a=+x[0], b=+x[1];
+      if(type==='D'){q=a;detail='Cargar D';}
+      else if((type==='T'&&a===1) || (type==='JK'&&a===1&&b===1)){q=q==='X'?'X':1-q;detail='Conmutar';}
+      else if(pair&&a!==b){q=low?b:a;detail=q?'Set':'Reset';}
+      else if(pair&&type!=='JK'&&a===(low?0:1)){q='X';detail='Combinación prohibida';}
+    }
+    return [i,level,x,before,detail,q];
+  });
+  return result('Q final = '+q,[
+    latch?'El latch analiza entradas mientras la habilitación es 1.':'El flip-flop captura en transiciones de CLK de 0 a 1. Antes de la primera muestra, CLK se toma como 0.',
+    low?'El orden del par es S̅ R̅ y las entradas son activas en bajo.':pair?'El par se ingresa en orden '+(type==='JK'?'J K.':'S R y las entradas son activas en alto.'):'La entrada es '+type+'.',
+    'Q se conserva en las muestras que no habilitan un cambio. X representa un estado indeterminado en este modelo digital.',
+    ...(latch?['Al afirmar ambas entradas, las salidas directas se igualan. Al liberarlas sin imponer un estado, el resultado depende de los retardos y puede haber metaestabilidad.']:[])],
+    table(['Muestra',latch?'Habilitación':'CLK','Entrada','Q anterior','Acción','Q nueva'],rows));
+}
+
+
+const field=(key,label,example,options,when)=>({key,label,example:String(example),options,when});
+const f=field;
+const opts=(...values)=>values.map(x=>[x,x]);
+const binary=opts('0','1');
+const polarity=[['high','Activa en alto'],['low','Activa en bajo']];
+const forms=opts('SOP','POS');
+const groups=[
+  ['Sistemas numéricos','Conversión y representación'],
+  ['Códigos y complementos','Codificación binaria'],
+  ['Álgebra de Boole','Compuertas y funciones'],
+  ['Minimización lógica','Karnaugh y Quine–McCluskey'],
+  ['Diseño combinacional','Síntesis y análisis'],
+  ['MSI aritméticos','Sumadores y selección'],
+  ['Decodificadores y comparadores','Control y visualización'],
+  ['Lógica secuencial','Latches y flip-flops']
+];
+const toolsCatalog=[
+  ['bases',0,'Conversor de bases','Convierte entre binario, octal, decimal y hexadecimal, con parte fraccionaria.','0101',convert,[f('value','Número','25.625'),f('from','Base de origen',10,bases),f('to','Base de destino',2,bases),f('places','Máximo de dígitos fraccionarios',16)]],
+  ['complementos',1,'Complementos de base','Calcula C(r−1) y C(r) según los dígitos y el ancho de la entrada.','C₂',complement,[f('value','Patrón de dígitos','00101101'),f('base','Base',2,bases)]],
+  ['signo',1,'Números con signo','Representa un entero en signo-magnitud, complemento a uno y complemento a dos.','±',signed,[f('value','Entero decimal','-23'),f('width','Ancho en bits',8)]],
+  ['codigos',1,'BCD, Gray y ASCII','Genera códigos y convierte Gray a BCD con detección de valores inválidos.','8421',codes,[f('mode','Conversión','gray-bcd',[['bcd','Decimal → BCD 8421'],['to-gray','Binario → Gray'],['from-gray','Gray → binario'],['gray-bcd','Gray de 4 bits → BCD'],['ascii','Texto → ASCII de 7 bits']]),f('value','Valor o texto','1100')]],
+  ['suma-bcd',1,'Suma BCD','Suma dígito por dígito y aplica la corrección de +6 cuando corresponde.','+6',bcdAdd,[f('a','A decimal','58'),f('b','B decimal','67')]],
+  ['compuertas',2,'Compuertas lógicas','Calcula la salida, genera la tabla de verdad y obtén la implementación con NAND o NOR.','⊕',gates,[f('gate','Compuerta','XOR',opts(...Object.keys(gateFns))),f('a','Entrada A',1,binary),f('b','Entrada B',0,binary,v=>v.gate!=='NOT'),f('family','Familia universal','NAND',opts('NAND','NOR'))]],
+  ['boole',2,'Expresiones y De Morgan','Evalúa funciones booleanas, distribuye negaciones y genera la tabla de verdad.','A′',booleanSolve,[f('expression','Expresión booleana',"!(A·B + C')")]],
+  ['karnaugh',3,'Mapas de Karnaugh','Minimiza en SOP o POS con 2 a 4 variables y estados indiferentes.','▦',logicMap,[f('width','Variables',4,opts('2','3','4')),f('form','Forma', 'SOP',forms),f('terms','Índices Σm en SOP o ΠM en POS','0, 2, 5, 7, 8, 10'),f('dc','Estados indiferentes X','13, 15')]],
+  ['quine',3,'Quine–McCluskey','Combina implicantes por rondas y elige una cobertura mínima. Admite 2 a 5 variables.','Q–M',v=>logicMap(v,'qm'),[f('width','Variables',4,opts('2','3','4','5')),f('form','Forma','SOP',forms),f('terms','Índices Σm en SOP o ΠM en POS','4, 8, 10, 11, 12, 15'),f('dc','Estados indiferentes X','9, 14')]],
+  ['diseno',4,'Diseño con varias salidas','Genera circuitos SOP a partir de minitérminos, identifica productos compartidos y estima el retardo.','ƒ',design,[f('width','Número de entradas',3,opts('2','3','4')),f('outputs','Minitérminos por salida, separadas con ;','1, 3, 5, 7; 3, 7'),f('delay','Retardo por compuerta (ns)',10)]],
+  ['sumador',5,'Sumador y restador binario','Compara acarreo en serie y anticipado. Revisa carry, préstamo y overflow en C₂.','Σ',addBits,[f('mode','Operación','ripple',[['ripple','Sumar · acarreo en serie'],['cla','Sumar · acarreo anticipado (CLA)'],['subtract','Restar · complemento a dos']]),f('a','A binario','0111'),f('b','B binario del mismo ancho','0011'),f('cin','Acarreo inicial C₀',0,binary,v=>v.mode!=='subtract')]],
+  ['ha-fa',5,'Medio sumador y sumador completo','Calcula la suma de un bit y observa la diferencia entre HA y FA.','HA',v=>{
+    const full=v.mode==='FA', c=full?+v.cin:0, a=+v.a,b=+v.b;
+    const rows=indices(full?8:4).map(i=>{
+      const x=full?i>>2:i>>1,y=(i>>(full?1:0))&1,z=full?i&1:0;
+      const values=[x,y,...(full?[z]:[])];
+      return [...values,x^y^z,(x&y)|((x^y)&z)];
+    });
+    return result('S = '+(a^b^c)+' · Cₒᵤₜ = '+((a&b)|((a^b)&c)),['Calcula P = A ⊕ B = '+(a^b)+' y G = A · B = '+(a&b)+'.',
+      full?'Combina el acarreo entrante: S = P ⊕ Cᵢₙ y Cₒᵤₜ = G + P · Cᵢₙ.':'En el medio sumador, S = P y Cₒᵤₜ = G.'],
+      table(['A','B',...(full?['Cᵢₙ']:[]),'S','Cₒᵤₜ'],rows));
+  },[f('mode','Tipo','FA',[['HA','Medio sumador (HA)'],['FA','Sumador completo (FA)']]),f('a','A',1,binary),f('b','B',0,binary),f('cin','Cᵢₙ',1,binary,v=>v.mode==='FA')]],
+  ['mux',5,'MUX y DEMUX','Selecciona un dato, encamínalo a una salida o implementa una función con MUX.','MUX',traffic,[f('mode','Operación','mux',[['mux','Multiplexor'],['demux','Demultiplexor'],['synth','Síntesis de función con MUX']]),f('selector','Bits del selector','10'),f('data','Datos D₀ a Dₙ para MUX o un bit para DEMUX','0110',null,v=>v.mode!=='synth'),f('terms','Minitérminos de la función','1, 2',null,v=>v.mode==='synth')]],
+  ['decodificador',6,'Decodificador binario','Simula salidas activas en alto o bajo y sintetiza funciones Σm o ΠM.','3:8',decoder,[f('value','Dirección binaria (1 a 4 bits)','1001'),f('enable','Habilitación lógica',1,binary),f('polarity','Polaridad de salidas','low',polarity),f('form','Forma de F','SOP',forms),f('terms','Índices de minitérminos o maxitérminos','2, 5, 9, 14')]],
+  ['display',6,'BCD a 7 segmentos','Visualiza los segmentos, cambia la polaridad y prueba la supresión de ceros.','8.',display,[f('value','Dígitos decimales','045'),f('polarity','Tipo de display','high',[['high','Cátodo común · activo en alto'],['low','Ánodo común · activo en bajo']]),f('control','Control','normal',[['normal','Normal'],['test','Prueba de lámparas'],['blank','Apagado']]),f('suppress','Suprimir ceros a la izquierda',1,[['0','No'],['1','Sí']]),f('segment','Segmento para minimizar','g',opts(...'abcdefg'))]],
+  ['prioridad',6,'Codificador con prioridad','Elige la entrada activa de mayor índice, con máscara opcional y bit de validez.','V',priority,[f('value','Entradas de mayor a menor índice (4 u 8 bits)','1011'),f('polarity','Polaridad','high',polarity),f('mask','Bloquear la entrada superior',1,[['0','No'],['1','Sí']])]],
+  ['comparador',6,'Comparador en cascada','Compara dos binarios sin signo y revisa la conexión por bloques de 4 bits.','≷',compare,[f('a','A binario','01001001'),f('b','B binario del mismo ancho','01000111')]],
+  ['rango',6,'Detector de rango','Combina dos comparadores para detectar si X está dentro de un intervalo inclusivo.','[ ]',range,[f('value','X decimal',85),f('lower','Límite inferior',40),f('upper','Límite superior',120)]],
+  ['argmax',6,'Árbol ArgMax','Determina la clase ganadora entre 4 puntuaciones con dos niveles de comparación.','MAX',argmax,[f('value','Puntuaciones S₀, S₁, S₂ y S₃ (0 a 15)','9, 12, 12, 7')]],
+  ['secuencial',7,'Latches y flip-flops','Sigue el estado Q a lo largo de una secuencia de entradas, por nivel o por flanco.','CLK',sequential,[f('type','Circuito','JK',[['SR-NOR','Latch SR · NOR'],['SR-NAND','Latch SR · NAND'],['SR','Flip-flop SR'],['D','Flip-flop D'],['JK','Flip-flop JK'],['T','Flip-flop T']]),f('initial','Q inicial',0,binary),f('clocks','Muestras de CLK o habilitación','010101'),f('inputs','Una entrada o par por muestra','00 10 00 11 00 01')]]
+];
+
+
+const byId=id=>document.getElementById(id);
+const root=byId('contenido'), nav=byId('nav'), jump=byId('jump');
+function element(tag,props={},...children){
+  const node=document.createElement(tag);
+  for(const [name,value] of Object.entries(props)){
+    if(name==='class')node.className=value;
+    else if(value!==undefined)node.setAttribute(name,value);
+  }
+  node.append(...children);
+  return node;
+}
+const link=(id,label,props={})=>element('a',{href:'#'+id,...props},label);
+const routeId=()=>location.hash.slice(1)||'inicio';
+const groupId=i=>'tema-'+(i+1);
+function navRender(id,active){
+  nav.replaceChildren(link('inicio','Todos los solucionadores',{'aria-current':id==='inicio'?'page':undefined}));
+  jump.replaceChildren(element('option',{value:'inicio'},'Todos los temas'));
+  groups.forEach(([name],i)=>{
+    nav.append(link(groupId(i),name,{'aria-current':id===groupId(i)?'page':undefined}));
+    const optGroup=element('optgroup',{label:name},element('option',{value:groupId(i)},'Ver tema'));
+    toolsCatalog.filter(t=>t[1]===i).forEach(t=>{
+      if(active===i)nav.append(link(t[0],t[2],{class:'subnav','aria-current':id===t[0]?'page':undefined}));
+      optGroup.append(element('option',{value:t[0]},t[2]));
+    });
+    jump.append(optGroup);
+  });
+  jump.value=id;
+}
+jump.addEventListener('change',()=>{location.hash=jump.value;});
+function breadcrumbs(group,title){
+  const nodes=[link('inicio','Inicio')];
+  if(group!==undefined)nodes.push(element('span',{'aria-hidden':'true'},'/'),title?link(groupId(group),groups[group][0]):element('span',{},groups[group][0]));
+  if(title)nodes.push(element('span',{'aria-hidden':'true'},'/'),element('span',{},title));
+  return element('nav',{class:'crumb','aria-label':'Ruta'},...nodes);
+}
+function card(t){
+  return element('a',{href:'#'+t[0],class:'card'},element('div',{class:'card-icon','aria-hidden':'true'},t[4],element('span',{},'↗')),
+    element('h3',{},t[2]),element('p',{},t[3]));
+}
+function clean(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function renderHome(){
+  const search=element('input',{class:'search',type:'search',placeholder:'Busca binario, Karnaugh, MUX…','aria-label':'Buscar solucionadores'});
+  const listArea=element('div');
+  const refresh=()=>{
+    const words=clean(search.value.trim()).split(/\s+/);
+    listArea.replaceChildren();
+    groups.forEach(([name],i)=>{
+      const available=toolsCatalog.filter(t=>t[1]===i&&words.every(w=>clean([name,t[2],t[3]].join(' ')).includes(w)));
+      if(available.length)listArea.append(element('section',{class:'group'},
+        element('h2',{},link(groupId(i),name)),element('div',{class:'grid'},...available.map(card))));
+    });
+    if(!listArea.childElementCount)listArea.append(element('p',{class:'empty'},'No se encontraron solucionadores para esta búsqueda.'));
+  };
+  search.addEventListener('input',refresh);
+  root.append(element('section',{class:'hero'},element('div',{class:'hero-copy'},
+      element('h1',{},'Organización ',element('span',{},'Computacional')),
+      element('p',{},'Ingresa tu ejercicio y comprueba el resultado con su procedimiento paso a paso.')),
+    element('div',{class:'chip','aria-hidden':'true'},'0964',element('small',{},'0 · 1 · 0 · 1'))),
+    element('div',{class:'catalog-head'},element('h2',{},'Solucionadores'),search),listArea);
+  refresh();
+}
+function renderGroup(i){
+  const [title,desc]=groups[i];
+  root.append(breadcrumbs(i),element('header',{class:'tool-head'},element('h1',{},title),element('p',{},desc)),
+    element('div',{class:'grid'},...toolsCatalog.filter(t=>t[1]===i).map(card)));
+}
+function renderTable(data){
+  if(!data?.rows.length)return element('p',{class:'status'},'No hay filas para esta entrada.');
+  const head=element('thead',{},element('tr',{},...data.headers.map(h=>element('th',{scope:'col'},h))));
+  const body=element('tbody',{},...data.rows.map(row=>element('tr',{},...row.map(v=>element('td',{},String(v))))));
+  return element('div',{class:'table-wrap',tabindex:'0',role:'region','aria-label':'Tabla de cálculo'},element('table',{},head,body));
+}
+function showDisplay(patterns){
+  return element('div',{class:'displays','aria-hidden':'true'},...patterns.map(pattern=>
+    element('div',{class:'digit'},...[...'abcdefg'].map(s=>element('span',{class:'segment s'+s+(pattern.includes(s)?' on':'')})))));
+}
+function sampleValues(id,values){
+  const examples={codigos:{bcd:{value:'259'},'to-gray':{value:'1011'},'from-gray':{value:'1110'},'gray-bcd':{value:'1100'},ascii:{value:'USAC'}},
+    mux:{mux:{data:'0110'},demux:{data:'1'},synth:{terms:'1, 2'}},
+    secuencial:{D:{inputs:'0 1 0 0 0 1'},T:{inputs:'0 1 0 1 0 1'},JK:{inputs:'00 10 00 11 00 01'},SR:{inputs:'00 10 00 01 00 00'},'SR-NOR':{inputs:'00 10 00 01 00 00'},'SR-NAND':{inputs:'11 01 11 10 11 11'}}};
+  return examples[id]?.[values.mode??values.type]??{};
+}
+function renderTool(t){
+  const [id,group,title,desc,,solve,fields]=t;
+  const saved=drafts.get(id)??{};
+  const form=element('form',{class:'panel',novalidate:''});
+  const fieldsArea=element('div',{class:'fields'});
+  const error=element('p',{class:'error',role:'alert',hidden:''});
+  const output=element('section',{class:'panel','aria-label':'Solución'});
+  const outcome=element('div');
+  output.append(element('h2',{},'Resultado'),outcome);
+  const controls=new Map();
+  for(const field of fields){
+    const {key,label,example,options}=field;
+    const control=options?element('select',{name:key},...options.map(([value,name])=>element('option',{value},name))):
+      element('input',{type:'text',name:key,autocomplete:'off',spellcheck:'false',maxlength:'1000'});
+    control.value=saved[key]??example;
+    const wrapper=element('label',{class:'field'},element('span',{},label),control);
+    fieldsArea.append(wrapper);
+    controls.set(key,{control,wrapper});
+  }
+  const values=()=>Object.fromEntries([...controls].map(([key,x])=>[key,id==='codigos'&&key==='value'&&controls.get('mode').control.value==='ascii'?x.control.value:x.control.value.trim()]));
+  const setVal=(key,value)=>{controls.get(key).control.value=value;};
+  const refreshFields=()=>{
+    const snapshot=values();
+    fields.forEach(({key,when})=>{controls.get(key).wrapper.hidden=when?!when(snapshot):false;});
+  };
+  function solveForm(){
+    const snapshot=values();
+    error.hidden=true;
+    try{
+      const r=solve(snapshot);
+      outcome.replaceChildren(element('p',{class:'answer',role:'status'},r.answer));
+      if(r.extra?.patterns)outcome.append(showDisplay(r.extra.patterns));
+      outcome.append(element('h3',{class:'subtitle'},'Procedimiento'),
+        element('ol',{class:'steps'},...r.steps.map(x=>element('li',{},x))));
+      if(r.table)outcome.append(renderTable(r.table));
+      if(r.extra?.table)outcome.append(element('h3',{class:'subtitle'},r.extra.caption),renderTable(r.extra.table));
+    }catch(e){
+      error.textContent=e.message;
+      error.hidden=false;
+      outcome.replaceChildren(element('p',{class:'status'},'Corrige la entrada y vuelve a resolver.'));
+    }
+  }
+  let baseline=sampleValues(id,values());
+  form.addEventListener('input',event=>{
+    const key=event.target.name;
+    if(key==='mode'||key==='type'){
+      const snapshot=values(),next=sampleValues(id,snapshot);
+      for(const [name,value] of Object.entries(next)){
+        const known=fields.find(field=>field.key===name)?.example;
+        if(snapshot[name]===baseline[name]||snapshot[name]===known||!snapshot[name])setVal(name,value);
+      }
+      baseline=next;
+    }
+    refreshFields();
+    drafts.set(id,values());
+    error.hidden=true;
+    outcome.replaceChildren(element('p',{class:'status'},'Pulsa Resolver para calcular con las nuevas entradas.'));
+  });
+  form.addEventListener('submit',e=>{e.preventDefault();solveForm();});
+  const reset=element('button',{type:'button',class:'button'},'Cargar ejemplo');
+  reset.addEventListener('click',()=>{
+    const defaults=Object.fromEntries(fields.map(({key,example})=>[key,example]));
+    baseline=sampleValues(id,defaults);
+    Object.entries({...defaults,...baseline}).forEach(([k,v])=>setVal(k,v));
+    refreshFields();drafts.set(id,values());solveForm();
+  });
+  form.append(element('h2',{},'Datos del ejercicio'),fieldsArea,error,
+    element('div',{class:'actions'},element('button',{type:'submit',class:'button primary'},'Resolver'),reset));
+  root.append(breadcrumbs(group,title),element('header',{class:'tool-head'},element('h1',{},title),element('p',{},desc)),
+    element('div',{class:'workspace'},form,output),link(groupId(group),'← Volver al tema',{class:'back'}));
+  refreshFields();solveForm();
+}
+const drafts=new Map();
+function render(focus=false){
+  const id=routeId();
+  if(id==='contenido'){root.focus();return;}
+  const active=toolsCatalog.find(t=>t[0]===id), group=groups.findIndex((_,i)=>groupId(i)===id);
+  const validId=active||group!==-1?id:'inicio';
+  navRender(validId,active?.[1]??group);
+  root.replaceChildren();
+  if(active)renderTool(active);
+  else if(group!==-1)renderGroup(group);
+  else renderHome();
+  document.title=(active?.[2]??groups[group]?.[0]??'Simulador de Organización Computacional')+' · 0964';
+  if(focus){root.focus({preventScroll:true});window.scrollTo(0,0);}
+}
+window.addEventListener('hashchange',()=>render(true));
+render();
+
+</script>
+</body>
+</html>
+

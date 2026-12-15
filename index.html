@@ -469,6 +469,21 @@ function argmax({value}){
     table(['Nivel','Clase','Puntuación','Clase','Puntuación','Ganador'],rows));
 }
 function sequential({type,initial,clocks,inputs}){
+  if(type.startsWith('SR-')){
+    const kind=type.slice(3),pairs=fromList(inputs);
+    bits(clocks,1,64);
+    if(pairs.length!==clocks.length)throw Error('Escribe un par por muestra.');
+    pairs.forEach(p=>bits(p,2));
+    const filtered=pairs.map((p,i)=>clocks[i]==='1'?p:kind==='NOR'?'00':'11');
+    const solved=latchLab({kind,initial,inputs:filtered.join(' ')});
+    solved.extra.tracks.unshift(['E',[...clocks]]);
+    solved.table.rows.forEach((row,i)=>{
+      row[2]=clocks[i];row[1]=pairs[i];
+      solved.extra.tracks[1][1][i]=pairs[i][0];solved.extra.tracks[2][1][i]=pairs[i][1];
+    });
+    solved.steps.unshift('Con E = 0 se aplica el par de retención al núcleo.');
+    return solved;
+  }
   const values=fromList(inputs), clock=bits(clocks,1,64,'CLK o habilitación');
   if(values.length!==clock.length)throw Error('Proporciona un grupo de entradas por cada muestra de CLK.');
   const pair=['SR-NOR','SR-NAND','SR','JK'].includes(type);
@@ -511,9 +526,73 @@ const groups=[
   ['Diseño combinacional','Síntesis y análisis'],
   ['MSI aritméticos','Sumadores y selección'],
   ['Decodificadores y comparadores','Control y visualización'],
-  ['Lógica secuencial','Latches y flip-flops']
+  ['Lógica secuencial','Día 9 · Realimentación, latches y memoria de un bit. Incluye una práctica adicional de flip-flops.']
 ];
+function latchLab(v){
+  const {kind,initial}=v;
+  const bounce=kind==='SPDT',data=kind==='D',gated=data||kind==='EN',low=kind==='NAND'||bounce;
+  const inputs=fromList(v.inputs.replaceAll('→',' '));
+  if(!inputs.length||inputs.length>64)throw Error('Usa entre 1 y 64 muestras.');
+  const enable=gated?bits(v.enable,inputs.length,inputs.length,'EN'):'1'.repeat(inputs.length);
+  let q=+initial,inv=1-q,forced=false,edges=0,raw=0,last=0;
+  const rows=inputs.map((s,i)=>{
+    bits(s,data?1:2);
+    if(bounce&&s==='00')throw Error('El contacto SPDT debe abrir antes de cerrar. Usa 10, 11 o 01.');
+    const en=+enable[i],set=en&&(low?1-Number(s[0]):+s[0]),reset=en&&(data?1-set:low?1-Number(s[1]):+s[1]);
+    const prev=q;
+    let action=en?'Retener':'EN bajo · retener';
+    if(set&&reset){q=inv=low?1:0;action='Prohibido'}
+    else if(set||reset){q=set;inv=1-q;action=set?'Set':'Reset'}
+    else if(forced){q=inv='X';action='Carrera al liberar'}
+    else if(q==='X')action='Indeterminado';
+    forced=set&&reset;
+    if(prev===0&&q===1)edges++;
+    if(set&&!last)raw++;
+    last=set;
+    return [i+(bounce?0:1),s,en,prev,action,q,inv,...(gated?[1-set,1-reset]:[])];
+  });
+  const tracks=[...(gated?[['EN',[...enable]]]:[]),...[...(data?'D':'SR')].map((key,j)=>[key+(low?'′':''),inputs.map(s=>s[j])]),['Q',rows.map(row=>row[5])],['Q′',rows.map(row=>row[6])]];
+  const steps=[low?'S′ y R′ se activan con 0. El par 11 conserva el bit.':'S y R se activan con 1. El par 00 conserva el bit.',
+    ...(gated?['Las NAND de entrada producen S′ = ¬(S·EN) y R′ = ¬(R·EN). Con EN = 0, ambas entregan 1. Con EN = 1 se evalúa cada cambio de entrada.']:[]),
+    data?'S = D y R = ¬D. Como D·¬D = 0, las dos peticiones nunca coinciden en el modelo ideal. Q siguiente = EN·D + EN′·Q.':
+    bounce?'Modelo SPDT con una muestra por ms. Conecta el común a tierra y cada contacto a una entrada del 74LS279 con su propia resistencia de subida a VCC. Mantén en 1 las entradas Set adicionales del bloque.':
+    'En la combinación prohibida Q y Q′ valen ambas '+(low?1:0)+'. Al liberar simultáneamente, diferencias de retardo deciden el estado. X indica incertidumbre hasta otro Set o Reset.',
+    bounce?'10 conecta Reset, 11 deja ambos contactos abiertos y 01 conecta Set. Durante el rebote, volver a 11 mantiene Q. Se cuentan activaciones de Set desde reposo y flancos ascendentes de Q desde su valor inicial.':'Lee cada fila usando como memoria el resultado de la fila anterior.'];
+  const extra={tracks};
+  if(data){
+    extra.caption='Tabla completa del latch D';
+    extra.table=table(['EN','D','Q previa','S′','R′','Q nueva'],indices(8).map(i=>{
+      const [e,d,b]=[...bitString(i,3)].map(Number);
+      return [e,d,b,1-e*d,1-e*(1-d),e?d:b];
+    }));
+  }
+  return result((bounce?'Activaciones brutas = '+raw+' · Flancos de Q = '+edges+' · ':'')+'Q = '+q+' · Q′ = '+inv,steps,
+    table([bounce?'ms':'Paso',data?'D':low?'S′R′':'SR','EN','Q previa','Acción','Q','Q′',...(gated?['S′','R′']:[])],rows),extra);
+}
+function timingLab(v){
+  const values=['close','before','after','setup','hold'].map(k=>integer(v[k],0,100000,'Cada tiempo en ns'));
+  const [end,a,b,s,h]=values;
+  if(a>end||b<end)throw Error('El cierre debe quedar entre los dos cambios de D.');
+  const margins=[end-a-s,b-end-h];
+  return result(margins.some(m=>m<0)?'Riesgo de metaestabilidad':'Se cumplen los tiempos indicados',
+    ['EN cae en '+end+' ns. D debe estar estable desde '+(end-s)+' hasta '+(end+h)+' ns.',
+    'Establecimiento disponible = '+end+' − '+a+' ns. Retención disponible = '+b+' − '+end+' ns.',
+    'Resta el mínimo requerido a cada intervalo. Un margen negativo indica riesgo. El modelo no predice el voltaje ni el tiempo de resolución.',
+    'Para una señal asíncrona de un bit se suelen usar dos flip-flops en serie con el reloj de destino para reducir el riesgo de propagar la metaestabilidad.'],
+    table(['Restricción','Disponible (ns)','Mínimo (ns)','Margen (ns)'],[['Setup',end-a,s,margins[0]],['Hold',b-end,h,margins[1]]]),{values});
+}
+const initialBit=f('initial','Q inicial',0,binary);
+const dayNine=[
+ ['feedback',7,'Realimentación y biestabilidad','Explora los dos equilibrios de una celda de memoria de un bit.','↻',v=>result('Q = '+v.initial+' · Q′ = '+(1-v.initial),['El primer inversor produce ¬Q. El segundo devuelve ¬¬Q = Q al inicio del lazo.','Ambos estados se sostienen mientras haya alimentación. Una celda SRAM 6T emplea este par de inversores y dos transistores de acceso.','En lógica combinacional las entradas actuales fijan la salida. Aquí, con el lazo cerrado, importa el estado almacenado.'],table(['Q','¬Q','Retorno'],[[0,1,0],[1,0,1]])),[initialBit]],
+ ['sr',7,'Latch SR · NOR y NAND','Traza ambas salidas y localiza la carrera al salir del estado prohibido.','SR',latchLab,[f('kind','Compuertas','NOR',opts('NOR','NAND')),initialBit,f('inputs','Pares de entrada separados por espacios','10 00 01 00 11 00')]],
+ ['gated',7,'Latch SR habilitado','Cambia EN y observa cuándo el circuito acepta Set o Reset.','EN',latchLab,[f('kind','Núcleo','EN',[['EN','NAND con habilitación']]),initialBit,f('enable','EN por muestra','01100110'),f('inputs','Pares SR','10 10 00 01 10 01 00 10')]],
+ ['latch-d',7,'Latch D transparente','Deriva el latch D con NAND y compara su tabla de verdad con el cronograma.','D',latchLab,[f('kind','Circuito','D',opts('D')),initialBit,f('enable','EN por muestra','01110010'),f('inputs','Datos D separados por espacios','0 1 0 1 0 1 0 1')]],
+ ['rebote',7,'Antirrebote con 74LS279','Simula los contactos de un conmutador SPDT durante los primeros 10 ms.','SPDT',latchLab,[f('kind','Contacto','SPDT',opts('SPDT')),initialBit,f('inputs','Pares S′R′ cada 1 ms','10 11 01 11 01 11 01 01 11 01 01')]],
+ ['tiempos',7,'Metaestabilidad · setup y hold','Calcula los márgenes de tiempo alrededor del cierre de EN.','ns',timingLab,[f('close','Cierre de EN (ns)',20),f('before','Último cambio antes del cierre (ns)',17),f('after','Primer cambio después del cierre (ns)',24),f('setup','Setup mínimo (ns)',5),f('hold','Hold mínimo (ns)',2)]]
+];
+
 const toolsCatalog=[
+ ...dayNine,
   ['bases',0,'Conversor de bases','Convierte entre binario, octal, decimal y hexadecimal, con parte fraccionaria.','0101',convert,[f('value','Número','25.625'),f('from','Base de origen',10,bases),f('to','Base de destino',2,bases),f('places','Máximo de dígitos fraccionarios',16)]],
   ['complementos',1,'Complementos de base','Calcula C(r−1) y C(r) según los dígitos y el ancho de la entrada.','C₂',complement,[f('value','Patrón de dígitos','00101101'),f('base','Base',2,bases)]],
   ['signo',1,'Números con signo','Representa un entero en signo-magnitud, complemento a uno y complemento a dos.','±',signed,[f('value','Entero decimal','-23'),f('width','Ancho en bits',8)]],
@@ -732,6 +811,68 @@ function visual(id,v,r,change){
     note('Cambia las entradas. El verde indica nivel 1 y el gris indica nivel 0.');
     redraw(show);return box;
   }
+  if(id==='feedback'){
+    title('Lazo de dos inversores');switches('initial','Q');
+    const {label,wire,block}=canvas(155);
+    block(87,32,90,54,'NOT');block(320,32,90,54,'NOT');
+    wire('M20 59H87',v.initial);wire('M177 59H320',1-v.initial);
+    wire('M410 59H465V128H35V59',v.initial);
+    label(245,40,'Q′ = '+(1-v.initial));label(245,111,'Q = '+v.initial);
+    box.append(view);return box;
+  }
+  if(id==='tiempos'){
+    title('Ventana de estabilidad · ns');
+    const [end,a,b,s,h]=r.extra.values;
+    const {draw,label,wire}=canvas(170);
+    const lo=Math.min(a,end-s),hi=Math.max(b,end+h);
+    const x=t=>55+390*(t-lo)/Math.max(1,hi-lo);
+    draw('rect',{x:x(end-s),y:32,width:x(end+h)-x(end-s),height:110,fill:'#60482f'});
+    wire('M25 50H'+x(end)+'V80H480',1);
+    wire('M25 132H'+x(a)+'V102H'+x(b)+'V132H480');
+    label(250,15,'EN ↓ en '+end+' ns');label(250,158,'D estable entre '+a+' y '+b+' ns');
+    box.append(view);note('La franja ámbar marca el intervalo requerido. Arriba se ve EN y abajo una señal D de ejemplo.');
+    for(const key of ['before','after']){
+      const row=area();row.append(key==='before'?'Cambio anterior':'Cambio posterior');
+      for(const d of [-1,1])button(row,d+' ns',()=>change({[key]:String(Math.max(0,Math.min(100000,key==='before'?Math.min(end,a+d):Math.max(end,b+d))))}));
+    }
+    return box;
+  }
+  if(r.extra?.tracks&&id!=='secuencial'){
+    title('Cronograma · '+v.kind);
+    if(v.enable)switches('enable','EN');
+    const values=r.table.rows.map(row=>row[1]);
+    const cycle=v.kind==='SPDT'?['10','11','01']:v.kind==='D'?['0','1']:['00','01','10','11'];
+    const row=area();row.append('Entradas');
+    values.forEach((s,i)=>button(row,s,()=>change({inputs:values.map((d,j)=>i===j?cycle[(cycle.indexOf(d)+1)%cycle.length]:d).join(' ')})));
+    note('Pulsa cada muestra para cambiarla. Elige un instante para inspeccionar la realimentación.');
+    const picker=area(),detail=element('p'),diagram=element('div',{class:'drawing'});
+    box.append(diagram,detail);
+    function inspect(i){
+      const [t,pair,en,prev,action,q,inv,ns,nr]=r.table.rows[i];
+      const nor=v.kind==='NOR',gated=ns!==undefined;
+      const {block,label,wire}=canvas(214);
+      const pins=nor?['R','S']:['S′','R′'];
+      const levels=nor?[pair[1],pair[0]]:gated?[ns,nr]:[...pair];
+      [q,inv].forEach((val,j)=>{
+        const y=53+108*j;
+        block(252,y-30,88,60,nor?'NOR':'NAND');
+        if(gated){
+          const d=j?(v.kind==='D'?1-Number(pair[0]):pair[1]):pair[0];
+          label(32,y-20,(j?'R':'S')+'='+d);label(32,y+9,'EN='+en);
+          wire('M59 '+(y-20)+'H82',d);wire('M59 '+(y+9)+'H82',en);
+          block(82,y-29,70,47,'NAND');
+        }
+        label(198,y-29,pins[j]+'='+levels[j]);wire('M'+(gated?152:110)+' '+(y-10)+'H252',levels[j]);
+        wire('M340 '+y+'H401',val);label(444,y,(j?'Q′':'Q')+'='+val);
+        wire('M373 '+y+'V'+(y+(j?-38:38))+'L222 '+(j?85:141)+'V'+(j?66:174)+'H252',val);
+      });
+      diagram.replaceChildren(view.firstChild);
+      detail.textContent=(v.kind==='SPDT'?t+' ms':'Paso '+t)+' · Q previa = '+prev+' · '+action+' · Q = '+q+' · Q′ = '+inv;
+      [...picker.children].forEach((b,k)=>b.classList.toggle('lit',i===k));
+    }
+    values.forEach((_,i)=>button(picker,'t'+r.table.rows[i][0],()=>inspect(i)));
+    inspect(values.length-1);
+  }
   if(id==='mux'){
     switches('selector','Selector');
     if(v.mode!=='synth')switches('data','Datos');
@@ -746,11 +887,11 @@ function visual(id,v,r,change){
       const code=win?bitString(+win[0].slice(1),width):'X'.repeat(width);
       ports('Prioridad',r.table.rows.map(row=>row.slice(0,2)),[...[...code].map((x,i)=>['Y'+(width-i-1),x==='X'?x:+x^bit(v.polarity==='low')]),['V',bit(win)]],'Máscara = '+v.mask);
     }
-  }else if(id==='secuencial'){
-    title('Cronograma digital');switches('clocks',v.type.startsWith('SR-')?'E':'CLK');
+  }else if(id==='secuencial'||r.extra?.tracks){
+    if(id==='secuencial'){title('Cronograma digital');switches('clocks',v.type.startsWith('SR-')?'E':'CLK');}
     const rows=r.table.rows,inputs=fromList(v.inputs);
-    const signals=[...v.type.replace(/-.*/,'')].map((s,i)=>[s+(v.type==='SR-NAND'?'′':''),inputs.map(x=>x[i])]);
-    const tracks=[[v.type.startsWith('SR-')?'E':'CLK',[...v.clocks]],...signals,['Q',rows.map(x=>x[5])]];
+    const signals=[...(v.type||'').replace(/-.*/,'')].map((s,i)=>[s+(v.type==='SR-NAND'?'′':''),inputs.map(x=>x[i])]);
+    const tracks=r.extra?.tracks??[[v.type.startsWith('SR-')?'E':'CLK',[...v.clocks]],...signals,['Q',rows.map(x=>x[5])]];
     const step=Math.max(38,410/rows.length);
     const {wire,label}=canvas(50+tracks.length*58,74+step*rows.length);
     tracks.forEach(([name,data],i)=>{

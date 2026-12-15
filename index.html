@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse;text-align:left;font: .79rem/1.45 var(
 @media(max-width:700px){.layout{display:block}.rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:13px 17px;display:flex;justify-content:space-between;align-items:center;gap:9px}.nav,.rail-foot{display:none}.mobile-jump{display:block;max-width:49%}.mobile-jump select{font-size:.79rem;padding:7px 5px}.main{padding:23px 16px 35px}.crumb{margin-bottom:16px}.hero{min-height:220px}.hero h1{font-size:clamp(1.85rem,7vw,3.2rem)}.hero-copy{width:74%}.chip{right:1%;width:20%;opacity:.7}.hero p{font-size:.87rem}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:9px}.card{padding:13px;min-height:120px}.catalog-head{margin-top:25px}.search{width:100%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .lab{background:#101a1d;border:1px solid #36484b;border-radius:12px;padding:14px;margin:16px 0;overflow-wrap:anywhere}.lab h3{margin:0 0 10px;font-size:1rem}.lab p{font-size:.85rem;color:#c1d2cd}.drawing{overflow:auto;max-height:560px;font:14px var(--mono);background:radial-gradient(#314245 1px,transparent 1px) 0 0/18px 18px}.drawing svg{display:block;width:100%}.switches,.pair{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;font:13px var(--mono)}.lab button{background:#213236;color:#e6f1ef;border:1px solid #475c60;border-radius:7px;font:inherit;min-width:32px;padding:7px;cursor:pointer}.lab button:hover{border-color:var(--lime)}.lab button.lit{background:var(--lime);color:#16240e}.kgrid{display:grid;align-items:center;text-align:center;gap:5px;padding:4px;min-width:266px}.kgrid strong{font-size:12px;color:#acc7ca}.kgrid button{display:grid;gap:3px;font-size:21px;font-weight:bold}.kgrid small{font-size:11px;font-weight:400}.kgrid span{min-height:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px}.pair{background:#18282c;padding:10px;border-radius:6px;justify-content:space-between}.pair b{color:var(--lime)}.pair small{font-size:13px}.lab input{accent-color:var(--lime)}
-</style>
+.tutor textarea{font:inherit;background:#0e1719;color:inherit;border:1px solid #46585a;padding:12px;border-radius:8px;resize:vertical;width:100%}.photos img{display:block;max-width:100%;max-height:230px;margin:14px auto}.reply{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:18px}.panel details{margin:14px 0;color:var(--muted)}.panel summary{cursor:pointer;color:var(--lime)}.panel details ol{margin-top:12px}.tutor [role=status]{color:var(--lime)}.fields{min-width:0}</style>
 </head>
 <body>
 <a class="button primary skip" href="#contenido">Saltar al contenido</a>
@@ -987,6 +987,8 @@ const groupId=i=>'tema-'+(i+1);
 function navRender(id,active){
   nav.replaceChildren(link('inicio','Todos los solucionadores',{'aria-current':id==='inicio'?'page':undefined}));
   jump.replaceChildren(element('option',{value:'inicio'},'Todos los temas'));
+  nav.append(link('consulta','Consultar a ChatGPT',{'aria-current':id==='consulta'?'page':undefined}));
+  jump.append(element('option',{value:'consulta'},'Consultar a ChatGPT'));
   groups.forEach(([name],i)=>{
     nav.append(link(groupId(i),name,{'aria-current':id===groupId(i)?'page':undefined}));
     const optGroup=element('optgroup',{label:name},element('option',{value:groupId(i)},'Ver tema'));
@@ -1028,7 +1030,7 @@ function renderHome(){
       element('h1',{},'Organización ',element('span',{},'Computacional')),
       element('p',{},'Ingresa tu ejercicio y comprueba el resultado con su procedimiento paso a paso.')),
     element('div',{class:'chip','aria-hidden':'true'},'0964',element('small',{},'0 · 1 · 0 · 1'))),
-    element('div',{class:'catalog-head'},element('h2',{},'Solucionadores'),search),listArea);
+    element('div',{class:'catalog-head'},element('h2',{},'Solucionadores'),link('consulta','Consultar a ChatGPT ↗',{class:'button primary'}),search),listArea);
   refresh();
 }
 function renderGroup(i){
@@ -1138,18 +1140,131 @@ function renderTool(t){
     element('div',{class:'workspace'},form,output),link(groupId(group),'← Volver al tema',{class:'back'}));
   refreshFields();solveForm();
 }
+const tutor={text:'',photos:[],style:'Paso a paso',answer:'',message:'',busy:false};
+function renderTutor(){
+  const heading=element('header',{class:'tool-head'},element('h1',{},'Consultar a ChatGPT'),element('p',{},'Escribe un problema de cualquier tema o pega una captura con Ctrl + V.'));
+  const panel=element('section',{class:'panel tutor'});
+  const input=element('textarea',{rows:6,maxlength:12000,placeholder:'Ejemplo: simplifica esta función y explícame cómo se forman los grupos del mapa de Karnaugh.'});
+  input.value=tutor.text;
+  input.oninput=()=>{tutor.text=input.value};
+  const style=element('select',{},...['Paso a paso','Solo la respuesta','Dame pistas','Revisa mi procedimiento'].map(x=>element('option',{},x)));
+  style.value=tutor.style;style.onchange=()=>{tutor.style=style.value};
+  const file=element('input',{type:'file',accept:'image/png,image/jpeg,image/webp',multiple:'',class:'sr-only'});
+  const previews=element('div',{class:'photos'});
+  const msg=element('p',{role:'status'},tutor.message);
+  const info=s=>{msg.textContent=tutor.message=s};
+  function action(name,fn,primary=false){
+    const b=element('button',{class:'button'+(primary?' primary':''),type:'button'},name);
+    b.onclick=fn;return b;
+  }
+  function paint(){
+    previews.replaceChildren();
+    tutor.photos.forEach((photo,i)=>{
+      const thumb=element('img',{src:photo,alt:'Adjunto '+(i+1)});
+      const copy=action('Copiar imagen',async()=>{
+        try{
+          const img=new Image();img.src=photo;await img.decode();
+          const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+          canvas.getContext('2d').drawImage(img,0,0);
+          const blob=await new Promise(done=>canvas.toBlob(done,'image/png'));
+          await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+          info('Pega la imagen en ChatGPT con Ctrl + V antes de enviar.');
+        }catch{info('Usa el menú de la imagen para copiarla o adjunta el archivo original en ChatGPT.')}
+      });
+      previews.append(element('div',{},thumb,copy,action('Quitar',()=>{tutor.photos.splice(i,1);paint()})));
+    });
+  }
+  async function add(files){
+    for(const item of files){
+      if(tutor.photos.length>=3){info('Puedes adjuntar hasta tres imágenes.');break}
+      if(!['image/png','image/jpeg','image/webp'].includes(item.type)||item.size>4*1024*1024){info('Usa PNG, JPG o WebP de hasta 4 MB por imagen.');continue}
+      try{
+        const data=await new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=fail;reader.readAsDataURL(item)});
+        const img=new Image();img.src=data;await img.decode();
+        if(tutor.photos.length<3)tutor.photos.push(data);
+        paint();
+      }catch{info('No pude leer esa imagen. Prueba con otra captura.')}
+    }
+  }
+  file.onchange=()=>{add([...file.files]);file.value=''};
+  input.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();add([...e.clipboardData.files])}};
+  panel.ondragover=e=>e.preventDefault();
+  panel.ondrop=e=>{e.preventDefault();add([...e.dataTransfer.files])};
+  paint();
+  function promptText(){
+    return 'Responde en español. Modalidad: '+tutor.style+'. Si falta información o algo es ilegible, pregunta antes de resolver. '+(tutor.style==='Paso a paso'?'Incluye datos, procedimiento, comprobación y respuesta final. ':'')+'\n\n'+(tutor.text.trim()||'Analiza el ejercicio de las imágenes adjuntas.');
+  }
+  const valid=()=>!!(tutor.text.trim()||tutor.photos.length);
+  const copyText=action('Copiar consulta',async()=>{
+    if(!valid())return info('Escribe un problema o adjunta una imagen.');
+    try{await navigator.clipboard.writeText(promptText());info('Consulta copiada. Pégala en ChatGPT.')}
+    catch{input.select();info('Copia el texto seleccionado con Ctrl + C.')}
+  });
+  const open=action('Abrir ChatGPT',async()=>{
+    if(!valid())return info('Escribe un problema o adjunta una imagen.');
+    const prompt=promptText();
+    if(encodeURIComponent(prompt).length>5500){await copyText.onclick();return}
+    window.open('https://chatgpt.com/?q='+encodeURIComponent(prompt),'_blank','noopener,noreferrer');
+    info(tutor.photos.length?'Copia y pega cada imagen en la otra pestaña antes de enviar.':'Revisa el texto en la otra pestaña y pulsa Enviar. Si el campo aparece vacío, usa Copiar consulta.');
+  },true);
+  const clear=action('Limpiar',()=>{
+    if(tutor.busy)return;
+    Object.assign(tutor,{text:'',photos:[],answer:'',message:''});render();
+  });
+  panel.append(element('label',{class:'field'},'Problema',input),element('div',{class:'actions'},action('Adjuntar imágenes',()=>file.click()),clear),file,
+    element('p',{class:'status'},'Arrastra hasta 3 imágenes JPG, PNG o WebP de 4 MB cada una.'),previews,element('label',{class:'field'},'Tipo de ayuda',style),msg);
+  const external=element('section',{class:'panel'},element('h2',{},'Usar tu cuenta de ChatGPT'),
+    element('p',{},'El texto se abre en otra pestaña mediante un enlace y puede quedar en el historial. Pega allí las imágenes antes de enviar. La respuesta aparecerá en ChatGPT.'),
+    element('div',{class:'actions'},open,copyText,element('a',{class:'button',href:'https://chatgpt.com/',target:'_blank',rel:'noreferrer'},'Abrir chat vacío')));
+  const pin=element('input',{type:'password',autocomplete:'off',placeholder:'Código temporal de 24 caracteres',maxlength:24});
+  const response=element('div',{class:'reply','aria-live':'polite'},tutor.answer);
+  const send=action(tutor.busy?'Resolviendo…':'Resolver aquí con API',async()=>{
+    if(!valid())return info('Escribe un problema o adjunta una imagen.');
+    if(!/^[a-f0-9]{24}$/.test(pin.value))return info('Introduce el código temporal de la consola. La clave de OpenAI se escribe únicamente en tu PC.');
+    if(tutor.busy)return;
+    tutor.busy=true;tutor.answer='';response.textContent='';
+    send.disabled=true;send.textContent='Resolviendo…';info('Consultando a OpenAI…');
+    const submitted=JSON.stringify({prompt:promptText(),photos:tutor.photos});
+    try{
+      const res=await fetch('http://127.0.0.1:8794/consulta',{method:'POST',headers:{'Content-Type':'application/json','X-Orga':pin.value},body:submitted,signal:AbortSignal.timeout(105000)});
+      const data=await res.json();
+      if(res.ok){tutor.answer=data.message;tutor.message='Respuesta a la consulta enviada.'}
+      else tutor.message=data.message;
+    }catch{tutor.message='No se recibió respuesta. Comprueba que el conector esté abierto y que el navegador permita el acceso local.'}
+    finally{
+      tutor.busy=false;
+      if(routeId()==='consulta'){
+        if(!send.isConnected)render();
+        else{send.disabled=false;send.textContent='Resolver aquí con API';msg.textContent=tutor.message;response.textContent=tutor.answer;}
+      }
+    }
+  },true);
+  send.disabled=tutor.busy;
+  const direct=element('section',{class:'panel'},element('h2',{},'Respuesta en el simulador'),
+    element('p',{},'Usa la API de OpenAI desde esta PC. Cada envío incluye el texto y las imágenes actuales y se factura por separado de ChatGPT Plus.'),
+    element('details',{},element('summary',{},'Cómo conectar mi PC'),
+      element('ol',{class:'steps'},
+        element('li',{},element('a',{href:'orga.py',download:'orga.py',class:'back'},'Descargar orga.py'),' y abrir una terminal en la carpeta de descarga.'),
+        element('li',{},'Con Python 3.10 o posterior, ejecuta ',element('code',{},'python orga.py'),'. Introduce tu clave de la API en la consola cuando se solicite.'),
+        element('li',{},'Copia el código temporal de la consola en el campo de abajo. Mantén la consola abierta y permite la conexión local si el navegador lo solicita.'),
+        element('li',{},'Cierra el conector con Ctrl + C al terminar. Cada consulta es independiente.'))),
+    element('label',{class:'field'},'Código temporal de la PC',pin),element('div',{class:'actions'},send),response);
+  root.append(breadcrumbs(),heading,element('div',{class:'workspace'},panel,element('div',{class:'fields'},direct,external)));
+}
+
 const drafts=new Map();
 function render(focus=false){
   const id=routeId();
   if(id==='contenido'){root.focus();return;}
   const active=toolsCatalog.find(t=>t[0]===id), group=groups.findIndex((_,i)=>groupId(i)===id);
-  const validId=active||group!==-1?id:'inicio';
+  const validId=id==='consulta'||active||group!==-1?id:'inicio';
   navRender(validId,active?.[1]??group);
   root.replaceChildren();
-  if(active)renderTool(active);
+  if(id==='consulta')renderTutor();
+  else if(active)renderTool(active);
   else if(group!==-1)renderGroup(group);
   else renderHome();
-  document.title=(active?.[2]??groups[group]?.[0]??'Simulador de Organización Computacional')+' · 0964';
+  document.title=id==='consulta'?'Consultar a ChatGPT · 0964':(active?.[2]??groups[group]?.[0]??'Simulador de Organización Computacional')+' · 0964';
   if(focus){root.focus({preventScroll:true});window.scrollTo(0,0);}
 }
 window.addEventListener('hashchange',()=>render(true));

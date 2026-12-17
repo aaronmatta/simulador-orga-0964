@@ -66,7 +66,7 @@ function list(s,max) {
 function convert({value,from,to,places}) {
   const origin=+from, target=+to, limit=integer(places,1,64,'Las posiciones');
   const input=value.toUpperCase().replace(',','.');
-  if (!/^-?[0-9A-F]*\.?[0-9A-F]*$/.test(input) || !/[0-9A-F]/.test(input) || input.length>65)
+  if (!/^-?[0-9A-F]*\.?[0-9A-F]*$/.test(input) || !/[0-9A-F]/.test(input) || input.replace(/[-.]/g,'').length>64)
     throw Error('Escribe un número de hasta 64 dígitos con punto o coma decimal.');
   const negative=input.startsWith('-');
   const [whole,fraction='']=input.replace('-','').split('.');
@@ -692,7 +692,7 @@ function detector(v){
   });
   const transitions=[];
   machines.forEach((machine,j)=>machine.forEach((arcs,i)=>transitions.push([j?'Mealy':'Moore','S'+i,pattern.slice(0,i)||'∅',j?'—':bit(i===n),...arcs.map(([d,z])=>'S'+d+(j?' / '+z:''))])));
-  return waveResult(hits.length+' detecciones · Finalizan en '+(hits.join(', ')||'ninguna posición'),
+  return waveResult(hits.length===1?'1 detección · Finaliza en '+hits[0]:hits.length?hits.length+' detecciones · Finalizan en '+hits.join(', '):'Sin detecciones',
     ['Reset inicia en S0. Si se han reconocido i bits del prefijo, el estado es Si. Moore tiene '+(n+1)+' estados y Mealy tiene '+n+'.',
     'Para cada 0 y 1, conserva el sufijo más largo que también sea prefijo de '+pattern+'. '+(overlap?'Después de detectar, reutiliza el sufijo válido para otra coincidencia.':'Tras una detección, empieza la siguiente búsqueda desde cero.'),
     'Mealy emite Z durante la transición. Moore emite Z en el estado alcanzado. Compara Z antes y después del flanco para distinguir la alineación.'],
@@ -780,6 +780,7 @@ const toolsCatalog=[
 ];
 
 
+let detectorMode=0;
 function visual(id,v,r,change){
   const box=element('section',{class:'lab'},element('h3',{},'Explorar el circuito'));
   const title=s=>box.firstChild.textContent=s;
@@ -966,37 +967,74 @@ function visual(id,v,r,change){
     redraw(show);return box;
   }
   if(r.extra?.waves){
-    title('Cronograma completo');
+    title(id==='detector'?'Diagrama de estados':'Cronograma completo');
     if(id==='detector'){
       const examples=area();
       for(const [pattern,stream] of [['110','0110110'],['10','0101101'],['1011','1011011']])
         button(examples,'Detectar '+pattern,()=>change({pattern,stream,overlap:'Sí'}));
-      const models=area(),states=area(),graph=element('div',{class:'drawing'});
-      box.append(graph);
-      let model=0;
+      const models=area(),summary=element('h3'),states=area(),graph=element('div',{class:'drawing'}),detail=element('p');
+      box.append(summary,graph,detail);
+      let model=detectorMode;
       function inspect(i){
-        const machine=r.extra.machines[model];
-        const {draw,label,wire}=canvas(230);
-        const bubble=(x,y,s,active)=>{
-          draw('circle',{cx:x,cy:y,r:43,fill:active?'#354a2b':'#1e3439',stroke:active?'#d5f58a':'#79cde1'});
-          label(x,y,'S'+s+(model?'':' / '+bit(s===v.pattern.length)));
-        };
-        if(!i){label(34,93,'Reset');wire('M10 115H79l-9 -6m9 6l-9 6')}
-        bubble(125,115,i,true);
-        machine[i].forEach(([dest,z],x)=>{
-          const y=x?178:52;
-          wire('M165 '+(x?131:99)+'L352 '+y+'l-10 -5m10 5l-10 5',z);
-          label(252,y,x+(model?' / '+z:'')+(dest===i?' · retener':''));
-          bubble(397,y,dest,false);
+        const machine=r.extra.machines[model],count=machine.length;
+        const name=model?'Mealy':'Moore';
+        summary.textContent=name+' · '+count+(count===1?' estado':' estados')+' · '+2*count+' transiciones';
+        const width=84+count*142,base=124;
+        const back=machine.flatMap((edges,s)=>edges.filter(([d])=>d<s));
+        const {draw,label}=canvas(205+back.length*34,width);
+        const svg=view.firstChild;
+        svg.style.minWidth=Math.max(300,width*.85)+'px';
+        svg.setAttribute('aria-label',summary.textContent);
+        const x=s=>110+s*142;
+        const green='#d5f58a',blue='#8ed6eb';
+        function arrow(path,endX,endY,degrees,color){
+          draw('path',{d:path,stroke:color,fill:'none','stroke-width':2});
+          draw('path',{d:'M0 0 L-10 -5 L-10 5 Z',fill:color,transform:'translate('+endX+' '+endY+') rotate('+degrees+')'});
+        }
+        label(33,base-18,'Reset');
+        arrow('M8 124H72',72,124,0,blue);
+        let lane=0;
+        machine.forEach((edges,s)=>{
+          const a=x(s);
+          edges.forEach(([d,z],input)=>{
+            const b=x(d),color=i===s?green:blue;
+            const tag=input+(model?' / '+z:'');
+            if(d===s){
+              const second=input===1&&edges[0][0]===s;
+              const sign=second?1:-1,y=base+sign*33;
+              arrow('M'+(a-18)+' '+y+' c-55 '+(sign*74)+' 91 '+(sign*74)+' 36 0',a+18,y,second?-126:126,color);
+              label(a,base+sign*77,tag);
+            }else if(d>s){
+              arrow('M'+(a+38)+' 124H'+(b-38),b-38,124,0,color);
+              label((a+b)/2,106,tag);
+            }else{
+              const y=188+34*lane++;
+              const end=b-18+Math.round(36*s/count);
+              const start=a+(input?14:-14);
+              arrow('M'+start+' 158 Q'+start+' '+y+' '+(start-24)+' '+y+' H'+(end+22)+' Q'+end+' '+y+' '+end+' 162',end,162,-90,color);
+              const mid=(start+end)/2;
+              draw('rect',{x:mid-24,y:y-11,width:48,height:22,rx:6,fill:'#17282b'});
+              label(mid,y,tag);
+            }
+          });
         });
-        graph.replaceChildren(view.firstChild);
+        machine.forEach((_,s)=>{
+          draw('circle',{cx:x(s),cy:base,r:37,fill:i===s?'#33482a':'#193137',stroke:i===s?green:blue,'stroke-width':2});
+          label(x(s),base,'S'+s+(model?'':' / '+bit(s===v.pattern.length)));
+        });
+        const scroll=graph.scrollLeft;
+        graph.replaceChildren(svg);
+        graph.scrollLeft=scroll;
         states.replaceChildren();
-        machine.forEach((_,j)=>button(states,'S'+j,()=>inspect(j),j===i));
+        machine.forEach((_,j)=>button(states,'S'+j,()=>{inspect(j);graph.scrollLeft=x(j)*graph.firstChild.getBoundingClientRect().width/width-graph.clientWidth/2},j===i));
+        detail.textContent='Desde S'+i+' · '+machine[i].map(([d,z],input)=>'X = '+input+' → S'+d+' (Z'+(model?'':' al llegar')+' = '+z+')').join(' · ');
         [...models.children].forEach((b,j)=>b.classList.toggle('lit',model===j));
       }
-      ['Moore','Mealy'].forEach((name,j)=>button(models,name,()=>{model=j;inspect(0)}));
-      inspect(0);note('Selecciona un estado para ver sus dos transiciones. Moore indica estado / salida y Mealy indica entrada / salida.');
+      ['Moore','Mealy'].forEach((name,j)=>button(models,name,()=>{model=detectorMode=j;inspect(0)}));
+      inspect(0);
+      note('Cada círculo es un estado. Las flechas verdes salen del estado seleccionado. Moore muestra estado / salida en los círculos. Mealy muestra entrada / salida en las flechas.');
     }
+    if(id==='detector')box.append(element('h3',{},'Cronograma completo'));
     if(v.stream){v.stream=signal(v.stream);switches('stream','X')}
     else if(v.clock){for(const key of ['clock','data','k'])if(v[key])v[key]=signal(v[key]);switches('clock','CLK');switches('data',v.kind==='JK'?'J':v.kind||'D');if(v.kind==='JK')switches('k','K')}
     const tracks=r.extra.waves,rows=r.table.rows;
@@ -1350,11 +1388,19 @@ function renderTool(t){
       const max=2**Number(values().width);
       for(const name of ['terms','dc'])setVal(name,fromList(values()[name]).filter(x=>+x<max).join(', '));
     }
+    if(id==='mux'&&key==='mode'){
+      const mode=values().mode;
+      const length=values().selector.length;
+      if(length>=1&&length<=4&&mode!=='synth'){
+        const needed=mode==='demux'?1:2**length;
+        if(values().data.length!==needed)setVal('data',mode==='demux'?'1':length===2?'0110':'0'.repeat(needed));
+      }
+    }
     if(key==='mode'||key==='type'){
       const snapshot=values(),next=sampleValues(id,snapshot);
       for(const [name,value] of Object.entries(next)){
         const known=fields.find(field=>field.key===name)?.example;
-        if(snapshot[name]===baseline[name]||snapshot[name]===known||!snapshot[name])setVal(name,value);
+        if(id!=='mux'&&(snapshot[name]===baseline[name]||snapshot[name]===known||!snapshot[name]))setVal(name,value);
       }
       baseline=next;
     }

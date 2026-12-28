@@ -822,7 +822,73 @@ const unidad3=(()=>{
  return all;
 })();
 
-const toolsCatalog=[ ...unidad3,
+
+groups.push(['Día 12 · Diseño de máquinas de estado','Síntesis secuencial en seis pasos, mapas K y circuito']);
+const orderedGroups=fn=>[0,1,2,3,4,5,6,7,8,9,13,10,11,12].forEach(i=>fn(groups[i],i));
+function synth12(v){
+ const me=v.model==='Mealy',custom=v.arcs!==undefined;
+ let machine,outputs;
+ if(custom){
+   const rows=v.arcs.trim().split(/\s*;\s*/);
+   if(rows.length<2||rows.length>8)throw Error('Introduce entre 2 y 8 filas separadas por ;');
+   outputs=bits(v.z,rows.length*(me?2:1),rows.length*(me?2:1),'Z');
+   machine=rows.map((line,i)=>{
+     const pair=line.split(/[,\s]+/);
+     if(pair.length!==2)throw Error('S'+i+' necesita dos destinos, para 0 y 1.');
+     return pair.map((d,x)=>[integer(d.replace(/^S/i,''),0,rows.length-1,'Destino de S'+i),+outputs[me?2*i+x:i]]);
+   });
+ }else{
+   machine=detector(v).extra.machines[+me];
+   outputs='0'.repeat(machine.length-1)+'1';
+ }
+ const n=machine.length,hot=v.code==='One-Hot',k=hot?n:Math.max(1,Math.ceil(Math.log2(n)));
+ if(k>4)throw Error('Usa hasta 4 estados en One-Hot o 16 en binario y Gray. Para 16 bits en Moore utiliza el detector del día 11.');
+ const codes=indices(n).map(i=>bitString(hot?2**i:v.code==='Gray'?i^(i>>1):i,k));
+ const names=indices(k).map(i=>'Q'+(k-1-i)).concat('X'),pins=indices(k).flatMap(i=>[...v.ff].map(c=>c+(k-1-i))).concat('Z');
+ const tr=[],rows=[],values=[],safe=v.policy==='S0';
+ machine.forEach((pair,i)=>pair.forEach(([d,z],x)=>tr.push(['S'+i,x,'S'+d,me?z:outputs[i]])));
+ for(let m=0;m<2**(k+1);m++){
+   const q=bitString(m>>1,k),i=codes.indexOf(q),x=m%2,unused=i<0;
+   const [d,z]=unused?[safe?0:-1,safe?0:'X']:machine[i][x];
+   const next=d<0?'X'.repeat(k):codes[d];
+   const inputs=[...q].flatMap((a,j)=>{
+     if(d<0)return Array(v.ff.length).fill('X');
+     const e=excitation(+a,+next[j]);return v.ff==='JK'?e.slice(2):[e[v.ff==='T'?1:0]];
+   }).concat(unused||me?z:+outputs[i]);
+   values.push(inputs);rows.push([m,unused?'Libre':'S'+i,q,x,next,...inputs]);
+ }
+ const eq=pins.map((pin,j)=>{
+   const col=values.map(a=>a[j]),ones=indices(col.length).filter(i=>col[i]===1),dc=indices(col.length).filter(i=>col[i]==='X');
+   const {selected}=minimize(k+1,ones,dc);
+   const expr=formatCover(selected,names,false);
+   const a=Math.floor((k+1)/2),b=k+1-a,gray=w=>indices(2**w).map(i=>bitString(i^(i>>1),w)),cols=gray(b);
+   const map=table([names.slice(0,a).join('')+' / '+names.slice(a).join(''),...cols],gray(a).map(u=>[u,...cols.map(w=>{
+     const m=parseInt(u+w,2),gs=selected.flatMap((p,g)=>matches(p,m,k+1)?['G'+(g+1)]:[]);
+     return col[m]+' · m'+m+' '+gs.join(' ');
+   })]));
+   return {pin,expr,map,selected,col,ones,dc};
+ });
+ let state=0;
+ const trace=[...signal(v.stream)].map((x,t)=>{
+   const prev=state,[d,z]=machine[state][x];state=d;
+   return [t+1,'S'+prev,x,'S'+d,me?z:outputs[prev],me?'—':outputs[d]];
+ });
+ return result(n+' estados · '+k+' FF '+v.ff+' · '+(2**k-n)+' códigos libres · Final S'+state,
+ ['Parte de S0. '+(me?'Mealy produce Z en la transición.':'Moore produce Z en el estado. Distingue antes y después del flanco.'),
+ 'Lee las dos transiciones de cada estado, primero X=0 y luego X=1.',
+ v.code+' · '+codes.map((q,i)=>'S'+i+' = '+q).join(', ')+'. '+(safe?'Un código libre vuelve a S0 con Z=0 en ese ciclo.':'Los códigos libres son indiferentes y no garantizan recuperación.'),
+ ({D:'D = Q siguiente.',T:'T = Q ⊕ Q siguiente.',JK:'Si Q=0, J copia el siguiente y K es indiferente. Si Q=1, J es indiferente y K complementa el siguiente.'})[v.ff],
+ 'Orden de variables '+names.join(', ')+'. Agrupa unos y X en potencias de dos. X en una celda significa indiferente. Cada grupo conserva solo los bits fijos.',
+ 'Implementa los productos con AND, suma con OR y usa inversores para las variables complementadas. Conecta todos los FF al mismo reloj. Reinicia en '+codes[0]+'.'],
+ table(['m','Estado','Q','X','Q⁺',...pins],rows),{eq,machine,outputs,codes,trans:table(['Actual','X','Siguiente','Z'],tr),trace:table(['Pulso','Antes','X','Después',me?'Z transición':'Z antes','Z después'],trace)});
+}
+const designFields=[f('code','Codificación','Binario',opts('Binario','Gray','One-Hot')),f('ff','Flip-flop','JK',opts('D','T','JK')),f('policy','Códigos libres','X',[['X','Indiferentes'],['S0','Retorno a S0']]),f('stream','Cadena para comprobar','1011011')];
+const day12=[
+ ['sintesis',13,'Síntesis de un detector','Del patrón al circuito Moore o Mealy en seis pasos.','FSM',synth12,[f('pattern','Patrón','110'),f('model','Modelo','Moore',opts('Moore','Mealy')),f('overlap','Solapamiento','Sí',opts('Sí','No')),...designFields]],
+ ['tabla-fsm',13,'Diseño desde tu tabla','Ingresa destinos y salidas para obtener excitaciones, mapas K y ecuaciones.','Q⁺',synth12,[f('model','Modelo','Moore',opts('Moore','Mealy')),f('arcs','Destinos para X=0 y 1 por estado desde S0 · separa filas con ;','0 1; 0 2; 3 2; 0 1'),f('z','Z · un bit por estado Moore o dos por fila Mealy','0001'),...designFields]]
+];
+
+const toolsCatalog=[...day12, ...unidad3,
  ...dayTen,...dayEleven,
  ...dayNine,
   ['bases',0,'Conversor de bases','Convierte entre binario, octal, decimal y hexadecimal, con parte fraccionaria.','0101',convert,[f('value','Número','25.625'),f('from','Base de origen',10,bases),f('to','Base de destino',2,bases),f('places','Máximo de dígitos fraccionarios',16)]],
@@ -1045,6 +1111,76 @@ function visual(id,v,r,change){
     redraw(show);return box;
   }
 
+
+  if(id==='sintesis'||id==='tabla-fsm'){
+    const {machine,outputs,codes,eq,trans,trace}=r.extra,me=v.model==='Mealy';
+    title('1 · Diagrama '+v.model);
+    const row=area(),graph=element('div',{class:'drawing'}),info=element('p');
+    box.append(graph,info);
+    function show(i){
+      const n=machine.length,w=Math.max(340,155*n+65),cx=j=>95+155*j;
+      const {draw,label}=canvas(212+62*n,w);
+      view.firstChild.style.minWidth=w+'px';
+      const arrow=(d,x,y,rot,on)=>{
+        const stroke=on?'#d5f58a':'#80bacc';
+        draw('path',{d,stroke,fill:'none','stroke-width':on?3:1.5});
+        draw('path',{d:'M0 0L-10 -5V5Z',fill:stroke,transform:'translate('+x+' '+y+') rotate('+rot+')'});
+      };
+      arrow('M5 100H56',56,100,0,true);label(30,80,'RST');
+      let lane=0;
+      machine.forEach((edges,j)=>edges.forEach(([d,z],x)=>{
+        const a=cx(j),b=cx(d),tag=x+(me?' / '+z:''),on=i===j;
+        if(j===d){
+          const flip=x&&edges[0][0]===j?1:-1,y=100+flip*34;
+          arrow('M'+(a-18)+' '+y+'c-56 '+flip*70+' 92 '+flip*70+' 36 0',a+18,y,flip===1?-126:126,on);
+          label(a,100+flip*76,tag);
+        }else if(d===j+1&&(!x||edges[0][0]!==d)){
+          arrow('M'+(a+39)+' 100H'+(b-39),b-39,100,0,on);label((a+b)/2,83,tag);
+        }else{
+          const y=208+31*lane++,start=a+(x?24:-24),end=b-14+28*(2*j+x)/(2*n);
+          arrow('M'+start+' 130V'+y+'H'+end+'V137',end,137,-90,on);
+          const mid=(start+end)/2;draw('rect',{x:mid-25,y:y-11,width:50,height:22,fill:'#132225'});label(mid,y,tag);
+        }
+      }));
+      machine.forEach((_,j)=>{draw('circle',{cx:cx(j),cy:100,r:38,fill:i===j?'#34482a':'#203236',stroke:i===j?'#d5f58a':'#80bacc'});label(cx(j),100,'S'+j+(me?'':' / '+outputs[j]))});
+      const svg=view.firstChild;svg.setAttribute('viewBox','0 0 '+w+' '+(212+31*lane));graph.replaceChildren(svg);
+      graph.scrollLeft=Math.max(0,cx(i)-graph.clientWidth/2);
+      info.textContent='S'+i+' = '+codes[i]+' · '+machine[i].map(([d,z],x)=>'X='+x+' → S'+d+' (Z='+(me?z:outputs[i])+')').join(' · ');
+      [...row.children].forEach((b,j)=>b.classList.toggle('lit',j===i));
+    }
+    machine.forEach((_,j)=>button(row,'S'+j,()=>show(j)));
+    const heading=t=>box.append(element('h3',{class:'subtitle'},t));
+    heading('2 · Transiciones');box.append(renderTable(trans));
+    heading('3 · Codificación '+v.code);note(codes.map((q,i)=>'S'+i+' = '+q).join(' · '));
+    heading('4 · Excitaciones y salida');box.append(renderTable(r.table));
+    heading('5 · Mapas de Karnaugh');note('Elige una señal para ver sus grupos. G1 corresponde al primer producto de la ecuación.');
+    const pins=area(),detail=element('div');box.append(detail);
+    function pick(j){
+      const e=eq[j];detail.replaceChildren(element('p',{},e.pin+' = '+e.expr),element('p',{},'Σm('+(e.ones.join(', ')||'∅')+') · d('+(e.dc.join(', ')||'∅')+')'),renderTable(e.map));
+      [...pins.children].forEach((b,i)=>b.classList.toggle('lit',i===j));
+    }
+    eq.forEach((e,j)=>button(pins,e.pin,()=>pick(j)));pick(0);
+    box.append(renderTable(table(['Señal','Ecuación mínima SOP'],eq.map(e=>[e.pin,e.expr]))));
+    heading('6 · Circuito por bloques');
+    const diagram=element('div',{class:'drawing'});box.append(diagram);
+    function circuit(){
+      const {block,wire,label,draw}=canvas(265,520);
+      block(86,62,151,100,'Lógica de '+v.ff);
+      block(326,62,128,100,codes[0].length+' FF '+v.ff);
+      block(215,204,115,42,'Salida Z');
+      const line=(path,x,y)=>{wire(path,1);draw('path',{d:'M'+x+' '+y+'l-8 -4v8Z',fill:'#d5f58a'})};
+      label(18,112,'X');line('M32 112H86',86,112);
+      line('M237 112H326',326,112);label(280,94,v.ff.split('').join(', '));
+      line('M454 112H509',509,112);label(494,94,'Q');
+      line('M470 112V26H65V80H86',86,80);
+      line('M65 80V216H215',215,216);
+      if(me)line('M43 112V236H215',215,236);
+      wire('M390 162V190');label(390,202,'↑ CLK');line('M330 225H473',473,225);label(490,225,'Z');
+      diagram.replaceChildren(view.firstChild);
+    }
+    circuit();show(0);
+    heading('Comprobación ciclo a ciclo');box.append(renderTable(trace));return box;
+  }
   if(id==='tristate'){
     title('Ruta de datos · R0 a R3');
     const row=area();
@@ -1366,7 +1502,7 @@ function navRender(id,active){
   jump.replaceChildren(element('option',{value:'inicio'},'Todos los temas'));
   nav.append(link('consulta','Consultar a ChatGPT',{'aria-current':id==='consulta'?'page':undefined}));
   jump.append(element('option',{value:'consulta'},'Consultar a ChatGPT'));
-  groups.forEach(([name],i)=>{
+  orderedGroups(([name],i)=>{
     nav.append(link(groupId(i),name,{'aria-current':id===groupId(i)?'page':undefined}));
     const optGroup=element('optgroup',{label:name},element('option',{value:groupId(i)},'Ver tema'));
     toolsCatalog.filter(t=>t[1]===i).forEach(t=>{
@@ -1395,7 +1531,7 @@ function renderHome(){
   const refresh=()=>{
     const words=clean(search.value.trim()).split(/\s+/);
     listArea.replaceChildren();
-    groups.forEach(([name],i)=>{
+    orderedGroups(([name],i)=>{
       const available=toolsCatalog.filter(t=>t[1]===i&&words.every(w=>clean([name,t[2],t[3]].join(' ')).includes(w)));
       if(available.length)listArea.append(element('section',{class:'group'},
         element('h2',{},link(groupId(i),name)),element('div',{class:'grid'},...available.map(card))));
@@ -1474,7 +1610,7 @@ function renderTool(t){
         if(next)window.scrollBy(0,next.getBoundingClientRect().top-previous);
       });
       outcome.insertBefore(lab,outcome.querySelector('.subtitle'));
-      if(r.table&&id!=='karnaugh'&&id!=='quine')outcome.append(renderTable(r.table));
+      if(r.table&&!r.extra?.eq&&id!=='karnaugh'&&id!=='quine')outcome.append(renderTable(r.table));
       if(r.extra?.table)outcome.append(element('h3',{class:'subtitle'},r.extra.caption),renderTable(r.extra.table));
     }catch(e){
       error.textContent=e.message;
@@ -1485,7 +1621,12 @@ function renderTool(t){
   let baseline=sampleValues(id,values());
   form.addEventListener('input',event=>{
     const key=event.target.name;
-    if(key==='width'&&['quine','karnaugh'].includes(id)){
+    if(id==='tabla-fsm'&&key==='model'){
+ const a=values(),n=a.arcs.split(';').length;
+ if(a.model==='Mealy'&&a.z.length===n)setVal('z',[...a.z].map(x=>x+x).join(''));
+ if(a.model==='Moore'&&a.z.length===2*n&&/^(00|11)+$/.test(a.z))setVal('z',[...a.z].filter((_,i)=>i%2===0).join(''));
+ }
+ if(key==='width'&&['quine','karnaugh'].includes(id)){
       const max=2**Number(values().width);
       for(const name of ['terms','dc'])setVal(name,fromList(values()[name]).filter(x=>+x<max).join(', '));
     }

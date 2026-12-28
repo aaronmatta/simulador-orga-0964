@@ -744,7 +744,85 @@ const dayEleven=[
  ['estados',9,'Binario, Gray y One-Hot','Calcula el número de flip-flops y los códigos disponibles.','2ⁿ',encodeStates,[f('count','Estados válidos (2 a 32)',6)]],
  ['excitacion',9,'Excitación D, T y JK','Obtén entradas para cada bit de una secuencia de estados.','Q⁺',excite,[f('sequence','Estados binarios separados por espacios','00 01 11 10 00')]]
 ];
-const toolsCatalog=[
+
+groups.push(['Día 14 · Registros y contadores','Transmisión, circuitos integrados y familias lógicas'],['Día 15 · Microoperaciones','L.T.R., control y trazas de registros'],['Día 16 · Buses comunes','Diseño, selección y contención']);
+const unidad3=(()=>{
+ const all=[],add=(id,g,title,desc,tag,fields,fn)=>all.push([id,g,title,desc,tag,fn,fields]);
+ const num=(x,min=0,max=1e12)=>{if(!/^\d+([.,]\d+)?$/.test(x)||!(+x.replace(',','.')>=min&&+x.replace(',','.')<=max))throw Error('Ingresa un número entre '+min+' y '+max);return +x.replace(',','.')};
+ const pos=x=>num(x,1e-9),fmt=x=>+x.toPrecision(9),bin=(i,n)=>i.toString(2).padStart(n,'0'),idx=n=>Array.from({length:n},(_,i)=>i);
+ const seq=(a,n)=>a.length===1?bits(a).repeat(n):bits(a,n,n,'Cada control');
+ const trace=(answer,steps,h,rows,col)=>{const n=rows[0][col].length;return waveResult(answer,steps,[...h,...idx(n).map(i=>'Q'+(n-i-1))],rows.map(row=>[...row,...Array.from(row[col],Number)]),idx(n).map(i=>h.length+i))};
+ add('transmision',10,'Transmisión serial y paralela','Compara ciclos, velocidad y tiempo para enviar palabras.','bps',[f('n','Bits por palabra',8),f('m','Palabras',100),f('hz','Reloj en Hz',1000000),f('w','Líneas paralelas',8),f('e','Bits extra por trama serial',0)],v=>{
+ const n=integer(v.n,1,4096),m=integer(v.m,1,1e6),hz=pos(v.hz),w=integer(v.w,1,4096),e=integer(v.e,0,128),a=n+e,b=Math.ceil(n/w);
+ return result(fmt(a*m/hz*1e6)+' µs serial · '+fmt(b*m/hz*1e6)+' µs paralelo',['Un bit por línea y ciclo. T = 1/f = '+fmt(1e9/hz)+' ns. Se inicia cada palabra en un ciclo nuevo.','Serial requiere '+n+' + '+e+' = '+a+' ciclos. Paralelo requiere ⌈'+n+'/'+w+'⌉ = '+b+'.','Tiempo = ciclos totales / f. Tasa útil = '+n*m+' bits / tiempo.'],table(['Modo','Ciclos totales','Segundos','bit/s útiles'],[a,b].map((c,i)=>[i?'Paralelo':'Serial',c*m,fmt(c*m/hz),fmt(n*hz/c)])))});
+ const dir=f('dir','Desplazamiento','Izquierda',opts('Izquierda','Derecha'));
+ const controls=[f('x','Entrada serial · un bit por pulso','10110010'),f('en','Habilitar · bit fijo o secuencia','1'),f('clr','CLR′ · 0 borra, 1 opera','1')];
+ function shift(v){
+ const chip=v.kind.startsWith('74'),load=v.kind==='74165',a=v.kind==='74164',q0=bits(v.q,chip?8:1,chip?8:16,'Registro'),n=q0.length,right=v.dir==='Derecha',x=bits(v.x,1,64),m=x.length,en=seq(v.en,m),clr=seq(v.clr||'1',m),b=seq(v.b||'1',m),pl=seq(v.pl||'1',m);
+ let q=q0,out='',rows=[[0,'—','—','—','Inicial','—',q,right?q.at(-1):q[0]]];
+ const parallel=v.kind==='PIPO'||load||v.kind==='Universal',data=parallel?bits(v.data,n,n,'Dato paralelo'):'';
+ const modes=v.kind==='Universal'?v.modes.split(/[\s,]+/):[];
+ if(modes.length&&modes.length!==m)throw Error('Escribe un modo de dos bits por ciclo.');
+ for(let i=0;i<m;i++){
+ let mode=modes.length?bits(modes[i],2):right?'01':'10',r=mode==='01',si=+x[i]&+b[i],lost='—',act='Retener';
+ if(clr[i]==='0'){q='0'.repeat(n);act='Borrar'}
+ else if(pl[i]==='0'||(en[i]==='1'&&(v.kind==='PIPO'||mode==='11'))){q=data;act='Carga paralela'}
+ else if(en[i]==='1'&&mode!=='00'){lost=r?q.at(-1):q[0];out+=lost;q=r?si+q.slice(0,-1):q.slice(1)+si;act=r?'→ derecha':'← izquierda'}
+ rows.push([i+1,si,en[i],load?pl[i]:clr[i],act,lost,q,r?q.at(-1):q[0]])}
+ return trace('Q = '+q+(out?' · Bits expulsados = '+out:''),[a?'74164 · A y B entran por AND. CLR′ bajo borra sin esperar al reloj. Orden QH…QA.':load?'74165 · Orden H…A. SH/LD′ bajo carga sin esperar reloj. Con nivel alto e INH bajo, SER entra en A.':'Lee Q de mayor a menor peso. Cada fila muestra el valor después del pulso. Clear tiene prioridad.',v.kind==='PIPO'?'Cada 1 de habilitación carga toda la palabra. X solo fija el número de ciclos.':'El bit expulsado se lee antes de mover. La última columna muestra el extremo después del pulso. En un desplazamiento izquierdo entra por Q0 y sale por Q'+(n-1)+'.',v.kind==='PISO'?'El estado inicial es la palabra ya cargada. Lee los primeros '+n+' bits expulsados.':v.kind==='Universal'?'00 conserva, 01 mueve a derecha, 10 a izquierda y 11 carga. La salida de extremo para retención y carga es el MSB.':'En serie se lee el extremo y en paralelo se observan todas las Q.'],['Ciclo','SI','EN',load?'SH/LD′':'CLR′','Acción','Sale','Q','Extremo'],rows,6)}
+ add('registros',10,'Registros SISO, SIPO, PISO y PIPO','Desplaza, carga o retén bits con cronograma completo y registro universal.','Qₙ',[f('kind','Tipo','SIPO',opts('SISO','SIPO','PISO','PIPO','Universal')),f('q','Q inicial · en PISO, palabra cargada','1010'),dir,...controls,f('data','Carga paralela','1100',null,v=>['PIPO','Universal'].includes(v.kind)),f('modes','Modos 00 mantener, 01 →, 10 ←, 11 cargar','11 01 01 00 10 10 01 00',null,v=>v.kind==='Universal')],shift);
+ add('ci74',10,'74164 y 74165','Simula señales de control y datos en cada flanco ascendente.','TTL',[f('kind','Circuito','74164',opts('74164','74165')),f('q','QH…QA inicial','00000000'),f('x','A (164) o SER (165) · un bit por ciclo','101100101'),f('b','B · bit fijo o secuencia','1',null,v=>v.kind==='74164'),f('clr','CLR′','1',null,v=>v.kind==='74164'),...['data','pl','inh'].map((key,i)=>f(key,['H…A en paralelo','SH/LD′ · 0 carga','INH · 1 inhibe'][i],['10110100','011111111','0'][i],null,v=>v.kind==='74165'))],v=>shift(v.kind==='74164'?{...v,en:'1',pl:'1'}:{...v,clr:'1',b:'1',en:v.inh.replace(/[01]/g,c=>1-c)}));
+ add('contador',10,'Contador módulo N y divisor','Cuenta ascendente o descendente y compara retardo síncrono y ripple.','÷N',[f('n','Módulo N',10),f('i','Estado inicial decimal',0),f('m','Pulsos',12),f('d','Sentido','Subir',opts('Subir','Bajar')),f('hz','Frecuencia en Hz',1000),f('tp','Retardo por FF en ns',10),f('gate','Lógica combinacional en ns',5),f('setup','Setup en ns',2)],v=>{
+ const n=integer(v.n,2,65536),k=Math.ceil(Math.log2(n)),i=integer(v.i,0,n-1),m=integer(v.m,1,128),d=v.d==='Subir'?1:-1,hz=pos(v.hz),tp=pos(v.tp),a=tp*k,b=tp+num(v.gate)+num(v.setup);
+ const rows=idx(m+1).map(t=>{let q=(i+d*t%n+n)%n;return [t,q,bin(q,k),t&&q===(d===1?0:n-1)?'Sí':'—']});
+ return trace(k+' FF · Q final = '+rows[m][2]+' · '+fmt(hz/n)+' Hz por vuelta',['⌈log₂ '+n+'⌉ = '+k+'. Hay '+(2**k-n)+' códigos sin usar.','En cada pulso suma '+d+' módulo '+n+'. La vuelta completa tarda '+fmt(n/hz)+' s.','Ripple ideal sin reset adicional, '+k+' × '+tp+' = '+fmt(a)+' ns. Síncrono, tCQ + lógica + setup = '+fmt(b)+' ns.','Frecuencias límite estimadas de '+fmt(1000/a)+' y '+fmt(1000/b)+' MHz respectivamente. La tabla muestra estados estables.'],['Pulso','Decimal','Q','Vuelta'],rows,2)});
+ add('fanout',10,'Fan-out y buffers','Evalúa cargas TTL o CMOS por corriente en alto y bajo.','mA',[...['IOH','IIH','IOL','IIL'].map((k,i)=>f(k,k+' en mA',[-0.4,0.02,8,-0.4][i])),f('n','Entradas conectadas',24)],v=>{
+ const n=integer(v.n,1,1e6),rows=['H','L'].map(k=>{const a=pos(v['IO'+k].replace(/^[-+]/,'')),b=pos(v['II'+k].replace(/^[-+]/,''));return [k,a,b,Math.floor(+((a/b).toPrecision(14))),fmt(n*b)]}),fo=Math.min(...rows.map(r=>r[3]));
+ return result('Fan-out = '+fo+(n>fo?' · Sobrecarga':' · Corriente suficiente'),['Usa magnitudes en la misma unidad. Divide |IO| entre |II| y trunca en cada nivel.','Toma el menor límite y compáralo con '+n+' cargas.',fo?'Con buffers de igual capacidad se requieren '+Math.ceil(n/fo)+' salidas para repartir las cargas. Comprueba también la carga de entrada de los buffers y la capacitancia.':'Cambia el controlador, no alcanza para una entrada.'],table(['Nivel','Disponible','Por carga','Máximo','Demanda mA'],rows))});
+ add('ruido',10,'Márgenes de ruido TTL y CMOS','Verifica compatibilidad de voltajes y tolerancia a interferencias.','V',['VOH mín','VIH mín','VIL máx','VOL máx','Ruido adverso'].map((s,i)=>f('v'+i,s+' en V',[2.4,2,0.8,0.4,0.2][i])),v=>{
+ const [a,b,c,d,e]=idx(5).map(i=>num(v['v'+i]));if(a<=d||b<=c)throw Error('Los niveles altos deben superar a los bajos.');
+ const h=fmt(a-b),l=fmt(c-d),m=Math.min(h,l);
+ return result('NMH = '+h+' V · NML = '+l+' V · '+(m<0?'Incompatible':m<e?'Ruido excesivo':'Dentro del límite'),['NMH = VOH − VIH = '+a+' − '+b+'.','NML = VIL − VOL = '+c+' − '+d+'.','El menor margen es '+m+' V. Si es negativo, usa conversión de nivel. Un saldo cero deja sin reserva.'],table(['Nivel','Tensión con ruido','Reserva V'],[['Alto',fmt(a-e),fmt(h-e)],['Bajo',fmt(d+e),fmt(l-e)]]))});
+
+ const bank=[f('regs','R0 R1 R2 R3 · mismo ancho','1010 0011 0101 0000')];
+ function read(v){const a=v.regs.split(/[\s,]+/);if(a.length!==4)throw Error('Se requieren cuatro palabras binarias.');bits(a[0],1,16);return a.map(x=>bits(x,a[0].length))}
+ const ops=['MOV','ADD','SUB','INC','DEC','AND','OR','XOR','NOT','SHL','SHR','ASHR','ASHL','ROL','ROR'];
+ function calc(op,x,y){
+ const n=x.length,a=parseInt(x,2),b=parseInt(y,2),p=2**n,mask=p-1;
+ const z=[a,a+b,a-b,a+1,a-1,a&b,a|b,a^b,mask^a,a*2,a>>1,(a>>1)|(a&(p/2)),a*2,a*2+ +x[0],(a>>1)+p/2*(a%2)][ops.indexOf(op)];
+ if(z===undefined)throw Error('Operación desconocida. Usa '+ops.join(', '));
+ const q=bin(z&mask,n),signed=i=>i>=p/2?i-p:i;
+ const t={ADD:signed(a)+signed(b),SUB:signed(a)-signed(b),INC:signed(a)+1,DEC:signed(a)-1,ASHL:signed(a)*2}[op];
+ const desc={SHL:'Entra 0 por la derecha',SHR:'Entra 0 por la izquierda',ASHR:'Se replica el signo',ASHL:'Entra 0 por la derecha',ROL:'MSB pasa al extremo derecho',ROR:'LSB pasa al extremo izquierdo',NOT:'Invierte cada bit'};
+ return [q,desc[op]||op+' · '+a+(['ADD','SUB','AND','OR','XOR'].includes(op)?' y '+b:'')+' → '+z,t===undefined?'—':Number(t< -p/2||t>=p/2),['ADD','SUB','DEC','INC'].includes(op)?Number(z<0||z>=p):'—']}
+ add('micro',11,'Microoperaciones de la ALU','Suma, resta, máscaras, desplazamientos y rotaciones repetidas.','ALU',[f('op','Operación','ASHR',opts(...ops)),f('x','A','10110100'),f('y','B','00110011',null,v=>['ADD','SUB','AND','OR','XOR'].includes(v.op)),f('m','Repeticiones',2)],v=>{
+ let q=bits(v.x,1,16),b=['ADD','SUB','AND','OR','XOR'].includes(v.op)?bits(v.y,q.length):q,rows=[];
+ for(let i=1;i<=integer(v.m,1,64);i++){let [r,d,o,c]=calc(v.op,q,b);rows.push([i,q,d,r,c,o]);q=r}
+ return result('Q = '+q+' · '+parseInt(q,2)+' sin signo · '+(parseInt(q,2)-q[0]*2**q.length)+' en C2',['Mantén '+q.length+' bits en cada paso. La salida alimenta el siguiente paso.','C indica acarreo en suma o préstamo en resta. V indica desbordamiento con signo.','SHL y SHR rellenan con cero. ASHR conserva el signo. ROL y ROR recirculan el bit que sale.'],table(['Paso','A','Regla','Q','C','V'],rows))});
+ add('ltr',11,'Traza L.T.R. e intercambio','Separa ciclos con ; y operaciones simultáneas con coma. Usa P: para condicionar.','T₀',[...bank,f('prog','Programa · ej. R0←R1, R1←R0; P: R2←SHR R0','R2←R0+R1, R3←SHR R0; P: R0←R2 XOR R3, R1←R1+1'),f('p','P fijo o por ciclo','1')],v=>{
+ let q=read(v),prog=v.prog.toUpperCase().replace(/<-|=/g,'←').split(';'),p=seq(v.p,prog.length),rows=[['—','Inicial',...q]],steps=['Cada flanco lee los registros anteriores y escribe todos los destinos activos a la vez.'];
+ prog.forEach((line,i)=>{
+ const next=q.slice(),used=new Set(),log=[];
+ for(let item of line.split(',')){
+ const m=item.trim().match(/^(?:(P['′]?)\s*:\s*)?R([0-3])\s*←\s*([A-Z]+)?\s*R([0-3])(?:\s*(\+|-|AND|OR|XOR)\s*(R[0-3]|1))?$/);
+ if(!m||m[3]&&m[5]||m[3]&&!['MOV','NOT','SHL','SHR','ASHR','ASHL','ROL','ROR'].includes(m[3])||m[6]==='1'&&!['+','-'].includes(m[5]))throw Error('Revisa T'+i+'. Ejemplos: R0←R1, R2←R1+R3; P: R0←ROL R0');
+ let [,guard,d,op,a,s,b]=m;
+ if(guard&&+p[i]!==+(guard==='P')){log.push(item+' inactiva');continue}
+ if(used.has(d))throw Error('T'+i+' intenta escribir dos veces R'+d+'. Separa los ciclos o usa P y P′.');
+ used.add(d);op=op||(s==='+'?b==='1'?'INC':'ADD':s==='-'?b==='1'?'DEC':'SUB':s||'MOV');
+ const y=b&&b!=='1'?q[b[1]]:q[a];next[d]=calc(op,q[a],y)[0];log.push('R'+d+' ← '+op+'('+q[a]+(b&&b!=='1'?', '+y:'')+') = '+next[d])}
+ q=next;rows.push(['T'+i,p[i],...q]);steps.push('T'+i+' · '+log.join(' · '))});
+ return result(q.map((x,i)=>'R'+i+' = '+x).join(' · '),steps,table(['Ciclo','P','R0','R1','R2','R3'],rows))});
+ add('bus',12,'Diseño de bus común','Calcula rutas, MUX, buffers, decodificador, fan-out y señales LOAD.','N×k',[f('n','Cantidad de registros',4),f('k','Bits por registro',4),f('s','Fuente (índice)',0),f('d','Destino (índice)',2)],v=>{
+ const n=integer(v.n,2,256),k=integer(v.k,1,128),s=integer(v.s,0,n-1),d=integer(v.d,0,n-1),a=Math.ceil(Math.log2(n));
+ return result(n*k+' buffers · '+k+' MUX '+n+':1 como alternativa · fan-out ≥ '+n,['Punto a punto requiere '+n+' × '+(n-1)+' = '+n*(n-1)+' rutas o '+n*(n-1)*k+' hilos. El bus comparte '+k+' líneas de datos.','Se requieren ⌈log₂ '+n+'⌉ = '+a+' selectores. Usa un decodificador '+a+':'+2**a+' con '+(2**a-n)+' códigos sin usar.','Tri-State usa '+n+' × '+k+' buffers. Cada línea alimenta '+n+' entradas D.','R'+d+' ← R'+s+' requiere EN = 1, S = '+bin(s,a)+' y LOAD de R'+d+' en 1 en el flanco. Controles activos en alto.','Sin aislamiento, dos fuentes opuestas producen contención. Deshabilita las demás salidas.'],table(['Registro','Código','OE','LOAD'],idx(n).map(i=>['R'+i,bin(i,a),+(s===i),+(d===i)])))});
+ add('tristate',12,'Bus MUX y Tri-State','Simula un flanco, alta impedancia Z y contención bit a bit.','Hi-Z',[...bank,f('mode','Arquitectura','Decodificador',opts('Decodificador','MUX','Manual')),f('s','S1 S0','00',null,v=>v.mode!=='Manual'),f('en','EN global','1',binary,v=>v.mode==='Decodificador'),f('oe','OE de R0 a R3','1100',null,v=>v.mode==='Manual'),f('ld','LOAD de R0 a R3','0010')],v=>{
+ const q=read(v),ld=bits(v.ld,4),oe=v.mode==='Manual'?bits(v.oe,4):idx(4).map(i=>+(i===parseInt(bits(v.s,2),2)&&(v.mode==='MUX'||v.en==='1'))).join(''),src=q.filter((x,i)=>+oe[i]),bus=idx(q[0].length).map(i=>!src.length?'Z':src.every(x=>x[i]===src[0][i])?src[0][i]:'X').join('');
+ return result('BUS = '+bus+' · '+(!src.length?'Alta impedancia':src.length===1?'Fuente R'+oe.indexOf('1'):bus.includes('X')?'Contención':'Habilitación múltiple'),['OE efectivo en orden R0…R3 = '+oe+'. Un MUX siempre selecciona una fuente.','Z indica desconexión y X indica niveles enfrentados. Incluso con datos iguales evita habilitar dos fuentes.','En ↑CLK solo cargan los registros con LOAD = 1. Con fuente inválida se marca la captura como incierta.'],table(['Registro','Antes','OE','LOAD','Después'],q.map((x,i)=>['R'+i,x,oe[i],ld[i],+ld[i]?src.length===1?bus:'?'.repeat(x.length):x])),{oe,bus})});
+ return all;
+})();
+
+const toolsCatalog=[ ...unidad3,
  ...dayTen,...dayEleven,
  ...dayNine,
   ['bases',0,'Conversor de bases','Convierte entre binario, octal, decimal y hexadecimal, con parte fraccionaria.','0101',convert,[f('value','Número','25.625'),f('from','Base de origen',10,bases),f('to','Base de destino',2,bases),f('places','Máximo de dígitos fraccionarios',16)]],
@@ -965,6 +1043,29 @@ function visual(id,v,r,change){
     vars.forEach((x,i)=>button(row,x,()=>{index^=1<<(n-1-i);show()}));
     note('Cambia las entradas. El verde indica nivel 1 y el gris indica nivel 0.');
     redraw(show);return box;
+  }
+
+  if(id==='tristate'){
+    title('Ruta de datos · R0 a R3');
+    const row=area();
+    for(let i=0;i<4;i++)button(row,'R'+i,()=>change(v.mode==='Manual'?{oe:v.oe.split('').map((x,j)=>j===i?1-x:x).join('')}:{s:i.toString(2).padStart(2,'0'),en:'1'}),+r.extra.oe[i]);
+    const {wire,label,block}=canvas(280);
+    for(let i=0;i<4;i++){
+      const y=36+i*68,on=+r.extra.oe[i];
+      block(4,y-20,62,40,'R'+i,on);wire('M66 '+y+'H110',on);
+      block(110,y-18,64,36,v.mode==='MUX'?'D'+i:'OE '+on,on);
+      wire('M174 '+y+'H212',on);
+      wire('M288 '+y+'H410',+v.ld[i]);label(350,y-14,'LOAD '+v.ld[i]);
+      block(410,y-20,86,40,'R'+i+' ↑',+v.ld[i]);
+    }
+    wire('M212 36V240M288 36V240M212 138H288');
+    block(220,116,60,44,v.mode==='MUX'?'MUX':'BUS');
+    box.append(view);note('BUS = '+r.extra.bus+' · En modo Manual cada botón alterna una salida.');return box;
+  }
+  if(id==='ltr'){
+    title('Prueba una secuencia');const row=area();
+    for(const [name,prog] of [['Intercambio','R0←R1, R1←R0'],['Bus único','R3←R0; R0←R1; R1←R3'],['Control','P: R2←R0, P′: R2←R1']])button(row,name,()=>change({prog,p:'1'}));
+    note('El intercambio simultáneo requiere rutas independientes. Con bus único R3 sirve de temporal y pierde su dato inicial.');return box;
   }
   if(r.extra?.waves){
     title(id==='detector'?'Diagrama de estados':'Cronograma completo');

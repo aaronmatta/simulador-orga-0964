@@ -824,7 +824,7 @@ const unidad3=(()=>{
 
 
 groups.push(['Día 12 · Diseño de máquinas de estado','Síntesis secuencial en seis pasos, mapas K y circuito']);
-const orderedGroups=fn=>[0,1,2,3,4,5,6,7,8,9,13,10,11,12].forEach(i=>fn(groups[i],i));
+const orderedGroups=fn=>[0,1,2,3,4,5,6,7,8,9,13,10,11,12,14].forEach(i=>fn(groups[i],i));
 function synth12(v){
  const me=v.model==='Mealy',custom=v.arcs!==undefined;
  let machine,outputs;
@@ -888,7 +888,105 @@ const day12=[
  ['tabla-fsm',13,'Diseño desde tu tabla','Ingresa destinos y salidas para obtener excitaciones, mapas K y ecuaciones.','Q⁺',synth12,[f('model','Modelo','Moore',opts('Moore','Mealy')),f('arcs','Destinos para X=0 y 1 por estado desde S0 · separa filas con ;','0 1; 0 2; 3 2; 0 1'),f('z','Z · un bit por estado Moore o dos por fila Mealy','0001'),...designFields]]
 ];
 
-const toolsCatalog=[...day12, ...unidad3,
+
+
+groups.push(['Día 18 · CPU Von Neumann','Formato de instrucción, datapath, unidad de control y traza hexadecimal']);
+const day18=(()=>{
+ const ops=['LOAD','ADD','AND','XOR','STORE','JUMP'];
+ const common=[f('width18','Bits de palabra',8,opts('8','16')),f('opbits','Bits del opcode',4,opts('3','4')),f('codes','Opcodes hex · LOAD ADD AND XOR STORE JUMP','1 3 4 5 2 6')];
+ function layout(v){
+  const w=+v.width18,k=+v.opbits,a=w-k,N=2**a,W=2**w;
+  function read(s,n=w,label='Dato'){
+   const str=s.trim().replace(/^0x/i,'');
+   if(!/^[\da-f]+$/i.test(str)||parseInt(str,16)>=2**n)throw Error(label+' debe ser hexadecimal y caber en '+n+' bits.');
+   return parseInt(str,16);
+  }
+  const h=(x,n=w)=>x.toString(16).toUpperCase().padStart(Math.ceil(n/4),'0'),addr=x=>h(x,a);
+  const codes=v.codes.split(/[,\s]+/).map(s=>read(s,k,'Opcode'));
+  if(codes.length!==6||new Set(codes).size!==6)throw Error('Introduce seis opcodes distintos, en orden LOAD ADD AND XOR STORE JUMP.');
+  const op=x=>ops[codes.indexOf(Math.floor(x/N))]||'Reservado';
+  const encode=(o,d)=>codes[ops.indexOf(o)]*N+d;
+  return {w,k,a,N,W,h,addr,codes,op,encode,read};
+ }
+ const baseNote='Día 18 · La tabla y los ejemplos de las diapositivas 5 y 7 usan 3 para ADD y 2 para STORE. Formato inicial de 8 bits, con 4 para el opcode y 4 para el operando. Todos los datos se ingresan en hexadecimal.';
+ const fmt=['instruccion',14,'Formato de instrucción y auditoría','Codifica, separa y verifica opcode y dirección del IR.','IR',v=>{
+  const {w,k,a,N,h,addr,codes,op,encode,read}=layout(v);
+  const x=v.task==='Codificar'?encode(v.operation,read(v.dest,a,'Dirección')):read(v.ir,w,'IR');
+  const c=Math.floor(x/N),d=x%N,o=op(x);
+  const steps=[baseNote,'La palabra tiene '+w+' bits. Reserva '+k+' a la izquierda para la operación y '+a+' a la derecha para la dirección.','Opcode = ⌊'+x+' / '+N+'⌋ = '+c+' en decimal. La tabla asigna '+h(c,k)+' a '+o+'.','Dirección = IR AND '+h(N-1)+' = '+addr(d)+'. Es una posición de memoria, no su contenido.','Reconstrucción decimal: '+c+' × '+N+' + '+d+' = '+x+' → '+h(x)+' hex. Solo corta entre dígitos hex si el límite coincide con un múltiplo de 4 bits.'];
+  if(v.task==='Auditar'){
+   const guess=read(v.dest,a,'Dirección propuesta');
+   steps.push(v.operation===o&&guess===d?'Tu interpretación coincide con los dos campos.':'Revisa '+[v.operation!==o?'el opcode':null,guess!==d?'la dirección':null].filter(Boolean).join(' y ')+'. Tu propuesta produciría '+h(encode(v.operation,guess))+'.');
+  }
+  return result('IR = '+h(x)+' · '+o+' '+addr(d)+(v.task==='Auditar'?(v.operation===o&&read(v.dest,a)===d?' · Correcto':' · Hay diferencias'):''),steps,table(['Operación','Opcode hex','Bits','IR con esta dirección'],ops.map((name,i)=>[name,h(codes[i],k),bitString(codes[i],k),h(encode(name,d))])),{fields18:[bitString(c,k),bitString(d,a)],o,d:addr(d)});
+ },[f('task','Ejercicio','Decodificar',opts('Decodificar','Codificar','Auditar')),f('ir','IR hexadecimal','3A',null,v=>v.task!=='Codificar'),f('operation','Operación elegida','ADD',opts(...ops),v=>v.task!=='Decodificar'),f('dest','Dirección elegida','A',null,v=>v.task!=='Decodificar'),...common]];
+ const sel=['PC','MBR','IR(dir)','AC'];
+ const cpu=['cpu18',14,'Simulador de CPU paso a paso','Ejecuta LOAD, ADD, AND, XOR, STORE y JUMP. Inspecciona t₁ a t₅ y el estado de la memoria.','CPU',v=>{
+  const {w,k,a,N,W,h,addr,op,encode,read}=layout(v);
+  const P=w===8?8:a,ph=x=>h(x,P);
+  let pc=read(v.pc,P,'PC'),ac=read(v.ac),mar=0,mbr=0,ir=0;
+  const memory=new Map(),program=v.program.toUpperCase().split(/\s*;\s*/);
+  if(program.length>32)throw Error('Simula hasta 32 instrucciones.');
+  program.forEach((line,i)=>{
+   const parts=line.trim().split(/\s+/);
+   const word=parts.length===1?read(line,w,'Instrucción'):parts.length===2&&ops.includes(parts[0])?encode(parts[0],read(parts[1],a,'Dirección')):null;
+   if(word===null)throw Error('Usa ADD 3A o una palabra hexadecimal. Separa instrucciones con ;');
+   if(i>=2**P)throw Error('El programa excede la memoria.');
+   memory.set((pc+i)%2**P,word);
+  });
+  if(v.mem)for(const pair of v.mem.split(/[\s,;]+/)){
+   const [key,val,...extra]=pair.split('=');
+   if(!val||extra.length)throw Error('Usa dirección=valor, por ejemplo 3A=0005.');
+   const p=read(key,P,'Dirección de memoria');
+   if(memory.has(p))throw Error('Dirección repetida o ya ocupada por el programa: '+ph(p));
+   memory.set(p,read(val));
+  }
+  const start=new Map(memory),frames=[],steps=[baseNote,'PC apunta a la instrucción, MAR direcciona memoria, MBR/MDR transporta palabras, IR conserva la instrucción y AC acumula resultados. En 8 bits, PC y MAR tienen dos dígitos hex como en la diapositiva 7, aunque IR solo direcciona el nibble bajo con el formato 4+4. En 16 bits PC usa el ancho de dirección. Las celdas vacías valen cero.','Convención de cinco pulsos. El bus común usa 00 PC, 01 MBR, 10 dirección del IR y 11 AC. La memoria, el incrementador de PC y la ALU tienen rutas dedicadas.'];
+  function tick(t,stage,ltr,s,load,detail,aux=''){
+   const en=s!==null,code=en?bitString(s,2):'—';
+   frames.push({t,stage,ltr,detail,s,load,aux,regs:[ph(pc),ph(mar),h(mbr),h(ir),h(ac)],control:'EN='+Number(en)+' · S₁S₀='+code+' · '+(en?sel[s]:'Hi-Z')+' · '+load+(aux?' · '+aux:''),mem:ph(mar)+' → '+h(memory.get(mar)??0)});
+  }
+  tick(0,'Inicio','Reset',null,'Sin LOAD','Los valores iniciales de MAR, MBR e IR son cero.');
+  for(let i=0;i<(v.count?integer(v.count,1,32):program.length);i++){
+   mar=pc;tick(1,'Fetch','MAR ← PC',0,'LOAD MAR','Copia la dirección '+ph(pc)+' al registro que selecciona la memoria.');
+   mbr=memory.get(mar)??0;pc=(pc+1)%2**P;
+   tick(2,'Fetch','MBR ← M[MAR], PC ← PC + 1',null,'LOAD MBR · INC PC','Lee '+h(mbr)+' y avanza PC una sola vez a '+ph(pc)+'. El incremento es independiente de la lectura.','READ');
+   ir=mbr;tick(3,'Fetch / Decode','IR ← MBR',1,'LOAD IR','La instrucción queda en IR aunque MBR cambie durante la ejecución.');
+   const name=op(ir),d=ir%N,old=ac;
+   if(name==='Reservado')throw Error('Opcode sin asignar en '+ph(mar)+' (IR '+h(ir)+'). Revisa la tabla y si STORE modificó el programa.');
+   const jump=name==='JUMP',reading=!jump&&name!=='STORE';
+   if(!jump)mar=d;
+   if(reading)mbr=memory.get(mar)??0;
+   tick(4,'Execute 1',jump?'Preparar salto':reading?'MAR ← IR(dir), MBR ← M[IR(dir)]':'MAR ← IR(dir)',jump?null:2,jump?'Sin LOAD':reading?'LOAD MAR · LOAD MBR':'LOAD MAR','Opcode '+h(Math.floor(ir/N),k)+' selecciona '+name+'. '+(jump?'El destino se toma de IR.':reading?'La dirección alimenta MAR y memoria en paralelo para capturar el dato en MBR en este pulso.':'Se prepara la dirección de escritura.'),reading?'READ':'');
+   const p=ph(d);
+   let expr='';
+   if(jump){
+    pc=d;expr='PC ← '+ph(pc);tick(5,'Execute 2','PC ← IR(dir)',2,'LOAD PC','Se sustituye el PC incrementado por el destino de salto. AC no cambia.');
+   }else if(name==='STORE'){
+    memory.set(d,ac);expr='M['+p+'] ← '+h(ac);
+    tick(5,'Execute 2','M[MAR] ← AC',3,'Sin LOAD de registros',expr+'. Se escribe directamente desde el bus. AC y MBR se conservan.','WRITE');
+   }else{
+    const data=mbr,oper={LOAD:'',ADD:'+',AND:'AND',XOR:'XOR'}[name];
+    ac=({LOAD:data,ADD:(old+data)%W,AND:old&data,XOR:old^data})[name];
+    expr=(oper?h(old)+' '+oper+' ':'')+h(data)+' = '+h(ac);
+    const sign=W/2,overflow=(old<sign)===(data<sign)&&(ac<sign)!==(old<sign);
+    tick(5,'Execute 2','AC ← '+(oper?'AC '+oper+' ':'')+'MBR',1,'LOAD AC','La ALU recibe MBR. '+expr+' · Z='+Number(ac===0)+(name==='ADD'?' · C='+Number(old+data>=W)+' · V='+Number(overflow):'')+'.','ALU · '+name);
+   }
+   steps.push('Instrucción '+(i+1)+' · IR '+h(ir)+' → '+name+' '+p+' · '+expr+(name==='STORE'?'':' · AC en binario '+bitString(ac,w)));
+  }
+  const end=frames.at(-1);
+  return result('PC '+ph(pc)+' · MAR '+ph(mar)+' · MBR '+h(mbr)+' · IR '+h(ir)+' · AC '+h(ac),steps,table(['Paso','Fase','PC','MAR','MBR','IR','AC','L.T.R.','Control'],frames.map((r,i)=>[i?Math.ceil(i/5)+' · t'+r.t:'Inicial',r.stage,...r.regs,r.ltr,r.control])),{frames,mem18:table(['Dirección','Antes','Después'],[...new Set([...memory.keys(),...frames.filter(r=>r.t===4).map(r=>parseInt(r.regs[1],16))])].sort((a,b)=>a-b).map(p=>[ph(p),h(start.get(p)??0),h(memory.get(p)??0)]))});
+ },[f('program','Programa · instrucciones o hex separados por ;','34'),f('pc','PC inicial','10'),f('ac','AC inicial','07'),f('mem','Memoria · dirección=valor','04=05'),f('count','Instrucciones a ejecutar · vacío = longitud del programa',''),...common]];
+ const audit=['control18',14,'Auditor de señales y reloj','Comprueba EN, selectores, LOAD, PC+1, fan-out y riesgo de glitches.','CLK',v=>{
+ const t=integer(v.t,1,5),store=v.op==='STORE',jump=v.op==='JUMP',s=[0,null,1,jump?null:2,store?3:jump?2:1][t-1],ld=['MAR','MBR','IR',jump?'—':store?'MAR':'MAR+MBR',store?'—':jump?'PC':'AC'][t-1],expected=sel.map((_,j)=>+(j===s)).join(''),actual=v.kind==='Manual'?bits(v.oe,4):sel.map((_,j)=>+(+v.en&&j===parseInt(bits(v.s,2),2))).join(''),n=integer(v.n,1,10000),fo=integer(v.fo,1,10000);
+ const rows=[['OE PC, MBR, IR(dir), AC',actual,expected],['LOAD',v.ld,ld],['INC PC',v.inc,t===2?'1':'0'],['Memoria',v.rw,t===2||t===4&&!store&&!jump?'READ':t===5?'WRITE':'—']];
+ const failures=rows.filter(x=>x[1]!==x[2]).length,drivers=[...actual].filter(x=>x==='1').length;
+ return result((failures?failures+' discrepancias':'Control correcto')+' · '+(drivers>1?'Posible contención':drivers?sel[actual.indexOf('1')]+' conduce':'Hi-Z')+' · '+(n>fo?'Fan-out excedido':'Carga admisible'),['El pulso t'+t+' corresponde a T'+(t-1)+' en la numeración de la unidad de control. Las ecuaciones de la diapositiva 8 son ejemplos. Se usa el mismo bus que en el simulador. Con EN=1, S selecciona una sola fuente. En manual cada bit de OE controla una salida.',drivers>1?'Deshabilita las fuentes adicionales antes de activar la correcta. Dos niveles opuestos producen contención.':'Cuando el bus está en Hi-Z solo deben capturar datos las rutas dedicadas activas.','Incrementa PC solo en t2. Omitirlo repite la instrucción y duplicarlo puede saltar la siguiente.','Hay '+n+' cargas y cada salida tolera '+fo+'. Se requieren al menos '+Math.ceil(n/fo)+' salidas de distribución. Verifica cada etapa y el desfase de reloj.','Usa contador síncrono y registra las señales de habilitación. Un contador ripple puede atravesar códigos intermedios y activar fuentes equivocadas.'],table(['Señal','Propuesta','Esperada','Revisión'],rows.map(x=>[...x,x[1]===x[2]?'OK':'Corregir'])));
+ },[f('op','Instrucción','ADD',opts(...ops)),f('t','Pulso','2',opts('1','2','3','4','5')),f('kind','Control','Decodificador',opts('Decodificador','Manual')),f('en','EN','0',binary,v=>v.kind!=='Manual'),f('s','S₁S₀','00',opts('00','01','10','11'),v=>v.kind!=='Manual'),f('oe','OE PC MBR IR AC','1100',null,v=>v.kind==='Manual'),f('ld','LOAD','MBR',opts('MAR','MBR','IR','MAR+MBR','AC','PC','—')),f('inc','INC PC','1',binary),f('rw','Memoria','READ',opts('READ','WRITE','—')),f('n','Cargas CLK',8),f('fo','Fan-out por salida',10)]];
+ return [fmt,cpu,audit];
+})();
+
+const toolsCatalog=[...day18,...day12, ...unidad3,
  ...dayTen,...dayEleven,
  ...dayNine,
   ['bases',0,'Conversor de bases','Convierte entre binario, octal, decimal y hexadecimal, con parte fraccionaria.','0101',convert,[f('value','Número','25.625'),f('from','Base de origen',10,bases),f('to','Base de destino',2,bases),f('places','Máximo de dígitos fraccionarios',16)]],
@@ -1111,6 +1209,67 @@ function visual(id,v,r,change){
     redraw(show);return box;
   }
 
+
+
+
+  if(id==='instruccion'){
+    title('IR · selecciona un bit para invertirlo');
+    const [op,dir]=r.extra.fields18;
+    for(const [label,data,offset] of [['Opcode · '+r.extra.o,op,0],['Dirección · '+r.extra.d,dir,op.length]]){
+      note(label);const row=area();
+      [...data].forEach((bit,j)=>button(row,bit,()=>{
+        const x=parseInt(op+dir,2)^(1<<(op.length+dir.length-offset-j-1));
+        change({ir:x.toString(16).toUpperCase(),task:v.task==='Codificar'?'Decodificar':v.task});
+      },bit==='1').setAttribute('aria-label','Invertir bit '+(op.length+dir.length-offset-j-1)));
+    }
+    note('Cambiar un bit de la izquierda puede cambiar la operación. Cambiar uno de la derecha selecciona otra dirección.');
+    return box;
+  }
+  if(id==='control18'){
+    title('Prueba un fallo');box.append(link('fanout','Calcular fan-out con corrientes TTL/CMOS'));const row=area();
+    const sample={t:'2',ld:'MBR',rw:'READ',inc:'1',kind:'Decodificador',en:'0',n:'8',fo:'10'};
+    button(row,'Sin incremento',()=>change({...sample,inc:'0'}));
+    button(row,'Dos fuentes',()=>change({...sample,kind:'Manual',oe:'1100'}));
+    button(row,'Sobrecarga',()=>change({...sample,n:'24'}));
+    button(row,'t2 correcto',()=>change(sample));return box;
+  }
+  if(id==='cpu18'){
+    title('CPU · recorrido por pulsos');
+    const frames=r.extra.frames,last=frames.length-1,examples=area();
+    button(examples,'Diapositiva 7',()=>change({width18:'8',opbits:'4',codes:'1 3 4 5 2 6',program:'34',pc:'10',ac:'07',mem:'04=05',count:''}));
+    for(const op of ['LOAD','ADD','AND','XOR','STORE','JUMP'])button(examples,op,()=>change({program:op+' A',mem:'A=05',pc:'0',ac:'03',count:''}));
+    button(examples,'Programa',()=>change({program:'LOAD A; ADD B; STORE C',mem:'A=05 B=03',pc:'0',ac:'00',count:''}));
+    const controls=area();let i=last;
+    const slider=element('input',{type:'range',min:0,max:last,value:last,'aria-label':'Pulso de la CPU'});
+    const stage=element('h3'),steps=element('p'),detail=element('p'),signals=element('p');
+    const drawFrame=n=>{
+      i=Math.max(0,Math.min(n,last));slider.value=i;
+      const f=frames[i],prev=frames[Math.max(0,i-1)];
+      stage.textContent=i?'Instrucción '+Math.ceil(i/5)+' · t'+f.t+' · '+f.stage:'Estado inicial';
+      steps.textContent=f.ltr;signals.textContent=f.control;detail.textContent=f.detail;
+      const {block,wire,label,draw}=canvas(318,520);
+      const regs=['PC','MAR','MBR','IR','AC'];
+      regs.forEach((name,j)=>{
+        const x=6+j*103,lit=f.regs[j]!==prev.regs[j];
+        block(x,12,94,64,'',lit);label(x+47,29,name);label(x+47,56,f.regs[j],lit?1:undefined);
+        wire('M'+(x+47)+' 76V117',j===[0,2,3,4][f.s]||f.load.includes(name));
+      });
+      block(12,117,496,38,f.s===null?'Bus común en Hi-Z':'Bus común · '+['PC','MBR','IR(dir)','AC'][f.s]+' habilitado',f.s!==null);
+      const rd=f.aux.includes('READ'),wr=f.aux==='WRITE',alu=f.aux.startsWith('ALU');
+      wire('M100 155V195',rd||wr||f.load==='LOAD MAR');wire('M418 155V195',alu);
+      block(10,195,180,64,'',rd||wr);label(100,213,'Memoria');label(100,239,f.mem);
+      block(336,195,169,64,'',alu);label(420,213,'ALU');label(420,239,alu?f.aux.split(' · ')[1]:'En espera');
+      label(263,220,rd?'READ':wr?'WRITE':alu?'MBR → ALU':'');
+      block(45,275,430,35,'Control FSM · '+f.stage+' · '+(f.aux||'Transferencia'),i>0);
+      view.firstChild.setAttribute('aria-label',stage.textContent+' · '+f.ltr);
+    };
+    button(controls,'Inicio',()=>drawFrame(0));button(controls,'Anterior',()=>drawFrame(i-1));
+    button(controls,'Siguiente',()=>drawFrame(i+1));button(controls,'Final',()=>drawFrame(last));
+    slider.oninput=()=>drawFrame(+slider.value);
+    box.append(slider,stage,steps,signals,view,detail);drawFrame(last);
+    note('Vista por bloques. Los valores verdes cambiaron en el pulso seleccionado. El resultado superior siempre muestra el final.');
+    box.append(element('h3',{},'Memoria hexadecimal'),renderTable(r.extra.mem18));return box;
+  }
 
   if(id==='sintesis'||id==='tabla-fsm'){
     const {machine,outputs,codes,eq,trans,trace}=r.extra,me=v.model==='Mealy';
@@ -1621,7 +1780,14 @@ function renderTool(t){
   let baseline=sampleValues(id,values());
   form.addEventListener('input',event=>{
     const key=event.target.name;
-    if(id==='tabla-fsm'&&key==='model'){
+    if((key==='width18'||key==='opbits')&&['instruccion','cpu18'].includes(id)){
+ const a=values(),w=+a.width18,k=+a.opbits;
+ if(a.codes==='1 3 4 5 2 6'){
+ if(id==='instruccion'&&['3A','6A','300A','600A'].includes(a.ir))setVal('ir',(3*2**(w-k)+10).toString(16).toUpperCase());
+ if(id==='cpu18'&&['34','64','3004','6004'].includes(a.program))setVal('program',(3*2**(w-k)+4).toString(16).toUpperCase());
+ }
+ }
+ if(id==='tabla-fsm'&&key==='model'){
  const a=values(),n=a.arcs.split(';').length;
  if(a.model==='Mealy'&&a.z.length===n)setVal('z',[...a.z].map(x=>x+x).join(''));
  if(a.model==='Moore'&&a.z.length===2*n&&/^(00|11)+$/.test(a.z))setVal('z',[...a.z].filter((_,i)=>i%2===0).join(''));

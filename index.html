@@ -24,7 +24,8 @@ table{width:100%;border-collapse:collapse;text-align:left;font: .79rem/1.45 var(
 @media(max-width:700px){.layout{display:block}.rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:13px 17px;display:flex;justify-content:space-between;align-items:center;gap:9px}.nav,.rail-foot{display:none}.mobile-jump{display:block;max-width:49%}.mobile-jump select{font-size:.79rem;padding:7px 5px}.main{padding:23px 16px 35px}.crumb{margin-bottom:16px}.hero{min-height:220px}.hero h1{font-size:clamp(1.85rem,7vw,3.2rem)}.hero-copy{width:74%}.chip{right:1%;width:20%;opacity:.7}.hero p{font-size:.87rem}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:9px}.card{padding:13px;min-height:120px}.catalog-head{margin-top:25px}.search{width:100%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .lab{background:#101a1d;border:1px solid #36484b;border-radius:12px;padding:14px;margin:16px 0;overflow-wrap:anywhere}.lab h3{margin:0 0 10px;font-size:1rem}.lab p{font-size:.85rem;color:#c1d2cd}.drawing{overflow:auto;max-height:560px;font:14px var(--mono);background:radial-gradient(#314245 1px,transparent 1px) 0 0/18px 18px}.drawing svg{display:block;width:100%}.switches,.pair{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;font:13px var(--mono)}.lab button{background:#213236;color:#e6f1ef;border:1px solid #475c60;border-radius:7px;font:inherit;min-width:32px;padding:7px;cursor:pointer}.lab button:hover{border-color:var(--lime)}.lab button.lit{background:var(--lime);color:#16240e}.kgrid{display:grid;align-items:center;text-align:center;gap:5px;padding:4px;min-width:266px}.kgrid strong{font-size:12px;color:#acc7ca}.kgrid button{display:grid;gap:3px;font-size:21px;font-weight:bold}.kgrid small{font-size:11px;font-weight:400}.kgrid span{min-height:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px}.pair{background:#18282c;padding:10px;border-radius:6px;justify-content:space-between}.pair b{color:var(--lime)}.pair small{font-size:13px}.lab input{accent-color:var(--lime)}
-.tutor textarea{font:inherit;background:#0e1719;color:inherit;border:1px solid #46585a;padding:12px;border-radius:8px;resize:vertical;width:100%}.photos img{display:block;max-width:100%;max-height:230px;margin:14px auto}.reply{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:18px}.panel details{margin:14px 0;color:var(--muted)}.panel summary{cursor:pointer;color:var(--lime)}.panel details ol{margin-top:12px}.tutor [role=status]{color:var(--lime)}.fields{min-width:0}</style>
+.tutor textarea{font:inherit;background:#0e1719;color:inherit;border:1px solid #46585a;padding:12px;border-radius:8px;resize:vertical;width:100%}.photos img{display:block;max-width:100%;max-height:230px;margin:14px auto}.reply{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:18px}.panel details{margin:14px 0;color:var(--muted)}.panel summary{cursor:pointer;color:var(--lime)}.panel details ol{margin-top:12px}.tutor [role=status]{color:var(--lime)}.fields{min-width:0} .finalcase{margin:10px 0;padding:14px;min-width:0}.finalcase summary{cursor:pointer;font-weight:700;min-height:44px;display:list-item;padding:10px 0}.finalcase .answer{font-size:1rem;overflow-wrap:anywhere}.finalcase table{min-width:0;width:100%;font-size:13px}.finalcase th,.finalcase td{padding:8px 4px}.finalcase .table-wrap{margin-top:14px;overflow:auto}.finalcase .button{min-height:44px}@media(max-width:700px){.workspace input,.workspace select{font-size:16px}.finalcase .steps{padding-left:20px}}
+</style>
 </head>
 <body>
 <a class="button primary skip" href="#contenido">Saltar al contenido</a>
@@ -824,7 +825,7 @@ const unidad3=(()=>{
 
 
 groups.push(['Día 12 · Diseño de máquinas de estado','Síntesis secuencial en seis pasos, mapas K y circuito']);
-const orderedGroups=fn=>[0,1,2,3,4,5,6,7,8,9,13,10,11,12,14].forEach(i=>fn(groups[i],i));
+const orderedGroups=fn=>[15,0,1,2,3,4,5,6,7,8,9,13,10,11,12,14].forEach(i=>fn(groups[i],i));
 function synth12(v){
  const me=v.model==='Mealy',custom=v.arcs!==undefined;
  let machine,outputs;
@@ -986,7 +987,53 @@ const day18=(()=>{
  return [fmt,cpu,audit];
 })();
 
-const toolsCatalog=[...day18,...day12, ...unidad3,
+
+groups.push(['Final · Versión C','Cuatro series · Datos editables y procedimiento. Toca un ejercicio para cambiar los valores.']);
+const finalC=(()=>{
+ const items=[],add=(id,title,desc,tag,fields,solve)=>items.push([id,15,title,desc,tag,solve,fields]);
+ const fmt=x=>String(+x.toPrecision(10)),b=x=>bitString(x,2);
+ const num=x=>{if(!/^\d+([.,]\d+)?$/.test(x)||!(+x.replace(',','.')>0&&+x.replace(',','.')<=1e6))throw Error('Ingresa magnitudes positivas, con punto o coma decimal.');return +x.replace(',','.')};
+ add('c-electrica','I · Fan-out y ruido','Corrientes, márgenes, zona prohibida y sobrecarga de CLK.','I',['IOH (µA)','IIH (µA)','IOL (mA)','IIL (mA)','VOH mín (V)','VIH mín (V)','VIL máx (V)','VOL máx (V)'].map((label,i)=>f('p'+i,label,[450,20,4,0.4,4.4,3.5,1.5,0.33][i])),v=>{
+ const [a,c,d,e,h,j,k,l]=indices(8).map(i=>num(v['p'+i]));
+ if(j<=k||h<=l)throw Error('Los niveles altos deben superar a los bajos.');
+ const H=Math.floor(+fmt(a/c)),L=Math.floor(+fmt(d/e)),m=Math.min(H,L);
+ return result('FO_H = '+H+' · FO_L = '+L+' · Global = '+m+' · V_NH = '+fmt(h-j)+' V · V_NL = '+fmt(k-l)+' V · Zona prohibida entre '+k+' y '+j+' V',[
+ 'Alto: |IOH| / |IIH| = '+a+' / '+c+' = '+fmt(a/c)+'. Se trunca a '+H+' entradas completas.',
+ 'Bajo: |IOL| / |IIL| = '+d+' / '+e+' = '+fmt(d/e)+'. El menor límite es '+m+'.',
+ 'V_NH = VOH − VIH = '+h+' − '+j+' = '+fmt(h-j)+' V. V_NL = VIL − VOL = '+k+' − '+l+' = '+fmt(k-l)+' V.',
+ 'Entre VIL y VIH la entrada no garantiza un nivel lógico.'+(h<j||k<l?' Hay incompatibilidad de niveles.':''),
+ 'Al exceder el fan-out, VOL puede subir y VOH bajar. Disminuye el margen de ruido y pueden fallar los flancos de CLK. Distribuye la carga con buffers de reloj y verifica el límite de cada rama.'])});
+ add('c-gray','II A · Contador Gray','Tabla en orden binario y ecuaciones para dos flip-flops D.','II A',[f('seq','Ciclo Gray · cuatro estados','00 01 11 10')],v=>{
+ const q=v.seq.split(/[\s,→]+/);if(q.length===5&&q[4]===q[0])q.pop();
+ if(q.length!==4||new Set(q).size!==4||q.some(x=>!/^[01]{2}$/.test(x)))throw Error('Usa los cuatro estados de dos bits sin repetir.');
+ const rows=indices(4).map(i=>{const x=b(i),y=q[(q.indexOf(x)+1)%4];if(x[0]!==y[0]&&x[1]!==y[1])throw Error('El salto '+x+' → '+y+' cambia dos bits. Revisa el código Gray.');return [...x,...y,...y]});
+ const eq=[0,1].map(j=>'D'+(1-j)+' = '+formatCover(minimize(2,indices(4).filter(i=>rows[i][2+j]==='1'),[]).selected,['Q₁','Q₀'],false));
+ return result(eq.join(' · '),[q.concat(q[0]).join(' → ')+'. El último vuelve al primero.','Busca el sucesor de cada estado, pero escribe las filas en orden 00, 01, 10, 11. En un FF D se cumple D = Q⁺.',...eq.map((x,j)=>'La columna D'+(1-j)+' vale 1 en '+rows.filter(row=>row[2+j]==='1').map(row=>row.slice(0,2).join('')).join(' y ')+'. Conserva el bit común: '+x+'.')],table(['Q₁','Q₀','Q₁⁺','Q₀⁺','D₁','D₀'],rows))});
+ add('c-piso','II B · Registro PISO','Desplazamiento a la derecha y salida Q₀ después del pulso.','II B',[f('q','Q₃ Q₂ Q₁ Q₀ inicial','0111'),f('si','Entrada izquierda por pulso','0000')],v=>{
+ let q=bits(v.q,4),out='',lost='',rows=[['t₀','—',...q]];
+ [...bits(v.si,1,32)].forEach((x,i)=>{lost+=q[3];q=x+q.slice(0,3);out+=q[3];rows.push(['t'+(i+1),x,...q])});
+ return result('Q final = '+q+' · Q₀ después de cada pulso = '+out,['Carga la palabra en t₀. En cada flanco, Q₃ recibe SI, Q₂ recibe Q₃, Q₁ recibe Q₂ y Q₀ recibe Q₁ anteriores.','Los bits expulsados antes de actualizar son '+lost+'. La columna Q₀ muestra el valor posterior.','Carga y desplazamiento solicitan datos distintos para las mismas entradas D. Usa señales excluyentes o un selector con prioridad definida para evitar una operación ambigua.'],table(['Pulso','SI','Q₃','Q₂','Q₁','Q₀'],rows))});
+ const reg=(key,label,i)=>f(key,label,String(i),indices(4).map(j=>[String(j),'R'+j]));
+ add('c-swap','III A · Intercambio LTR','Bus único, registro temporal y traza completa.','III A',[f('q','R0 R1 R2 R3','0111 1110 0100 1011'),reg('a','Primero',0),reg('d','Segundo',3),reg('t','Temporal',2)],v=>{
+ const q=v.q.split(/[\s,]+/),{a,d,t}=v;if(q.length!==4||q.some(x=>!/^[01]{4}$/.test(x))||new Set([a,d,t]).size!==3)throw Error('Usa cuatro palabras de 4 bits y elige tres registros distintos.');
+ const rows=[['t₀','Inicial',...q]];[[t,a],[a,d],[d,t]].forEach(([x,y],i)=>{q[x]=q[y];rows.push(['t'+(i+1),'R'+x+' ← R'+y,...q])});
+ return result('3 pulsos · '+q.map((x,i)=>'R'+i+' = '+x).join(' · '),['Guarda R'+a+' en R'+t+' antes de sobrescribirlo. El valor original del temporal se pierde.','Copia R'+d+' en R'+a+' y luego el temporal en R'+d+'.','Con un solo bus y el temporal pedido se necesitan tres transferencias. Cada pulso usa una fuente y escribe un destino.'],table(['t','LTR','R0','R1','R2','R3'],rows))});
+ add('c-bus','III B · Bus común 4 × 4','Calcula S₁, S₀, EN y LOAD para las dos transferencias.','III B',[reg('a','Fuente 1',3),reg('d','Destino 1',2),reg('u','Fuente 2',1),reg('w','Destino 2',0)],v=>{
+ const rows=[[v.a,v.d],[v.u,v.w]].map(([x,y])=>['R'+x+' → R'+y,...b(+x),'EN'+x,'LOAD'+y]);
+ return result(rows.map(r=>r[0]+' · S='+r[1]+r[2]+' · '+r[3]+' · '+r[4]).join(' / '),['El MUX usa el índice binario de la fuente: R0=00, R1=01, R2=10, R3=11.','En la alternativa Tri-State solo se activa EN de la fuente. En ambos diseños solo LOAD del destino vale 1. El resto vale 0.'],table(['Ruta','S₁','S₀','EN=1','LOAD=1'],rows))});
+ add('c-xor','IV A · CPU en cuatro pulsos','XOR con operando ya leído antes de t₄. Valores en hexadecimal.','IV A',[f('pc','PC inicial','02'),f('ac','AC inicial','09'),f('ir','Instrucción XOR','3C'),f('m','Contenido de la dirección del operando','05')],v=>{
+ const h=n=>n.toString(16).toUpperCase().padStart(2,'0');
+ const [p,a,i,m]=[v.pc,v.ac,v.ir,v.m].map(x=>{if(!/^[0-9a-f]{1,2}$/i.test(x))throw Error('Usa uno o dos dígitos hexadecimales por dato.');return parseInt(x,16)});
+ const next=h((p+1)%256),z=h(a^m),dir=h(i&15);
+ return result('MAR = '+h(p)+' · MBR = '+h(i)+' en t₂ · PC = '+next+' · IR = '+h(i)+' · AC = '+z,['Esta versión asigna XOR al nibble alto '+h(i)[0]+'. El nibble bajo apunta a M['+dir+']. Sigue la operación indicada en la hoja, aunque la tabla del día 18 use otro opcode.','En t₂ se lee M['+h(p)+'] y se incrementa PC. En t₃ IR conserva la instrucción.','Antes de t₄ el enunciado da por leído M['+dir+'] = '+h(m)+' en MBR. Usa el dato, no la instrucción ni la dirección.',bitString(a,8)+' ⊕ '+bitString(m,8)+' = '+bitString(a^m,8)+' = '+z+' hex. XOR da 1 donde los bits difieren.'],table(['Pulso','LTR','Resultado hex'],[['t₁','MAR ← PC','MAR = '+h(p)],['t₂','MBR ← M[MAR], PC ← PC+1','MBR = '+h(i)+' · PC = '+next],['t₃','IR ← MBR','IR = '+h(i)],['t₄','AC ← AC ⊕ MBR','AC = '+z]]))});
+ add('c-fallos','IV B · Diagnóstico de fallos','Contención Tri-State y transitorios de un contador ripple.','IV B',[f('oe','EN₀ EN₁ EN₂ EN₃','0011'),reg('src','Fuente deseada',2),f('q','Ejemplo ripple · estado previo','0111')],v=>{
+ const drivers=indices(4).filter(i=>bits(v.oe,4)[i]==='1');let q=bits(v.q,4),path=[q];
+ for(let i=3;i>=0;i--){const x=q[i];q=q.slice(0,i)+(1-x)+q.slice(i+1);path.push(q);if(x==='0')break}
+ return result(drivers.length>1?'Riesgo de contención · '+drivers.map(i=>'EN'+i).join(' y '):drivers.length?'Una fuente activa':'Bus en Hi-Z',['Si dos buffers conducen niveles opuestos, circula corriente elevada, el dato deja de ser fiable y puede dañarse el circuito.','Usa un decodificador 2:4 activo en alto. EN=1 y S='+b(+v.src)+' habilitan solo EN'+v.src+'. Las otras salidas del bus quedan en alta impedancia.','En ripple cada FF dispara al siguiente y los retardos se acumulan. Ejemplo de incremento: '+path.join(' → ')+'. Los códigos intermedios pueden generar pulsos falsos.','En un contador síncrono todos los FF comparten el flanco. Respeta los tiempos de estabilización y registra las salidas decodificadas para evitar glitches.'])});
+ return items;
+})();
+
+const toolsCatalog=[...finalC,...day18,...day12, ...unidad3,
  ...dayTen,...dayEleven,
  ...dayNine,
   ['bases',0,'Conversor de bases','Convierte entre binario, octal, decimal y hexadecimal, con parte fraccionaria.','0101',convert,[f('value','Número','25.625'),f('from','Base de origen',10,bases),f('to','Base de destino',2,bases),f('places','Máximo de dígitos fraccionarios',16)]],
@@ -1655,7 +1702,7 @@ function element(tag,props={},...children){
 }
 const link=(id,label,props={})=>element('a',{href:'#'+id,...props},label);
 const routeId=()=>location.hash.slice(1)||'inicio';
-const groupId=i=>'tema-'+(i+1);
+const groupId=i=>i===15?'final-c':'tema-'+(i+1);
 function navRender(id,active){
   nav.replaceChildren(link('inicio','Todos los solucionadores',{'aria-current':id==='inicio'?'page':undefined}));
   jump.replaceChildren(element('option',{value:'inicio'},'Todos los temas'));
@@ -1707,6 +1754,16 @@ function renderHome(){
 }
 function renderGroup(i){
   const [title,desc]=groups[i];
+  if(i===15){
+    root.append(breadcrumbs(i),element('header',{class:'tool-head'},element('h1',{},title),element('p',{},'Ejemplos originales. Abre cada serie para consultar las tablas y el procedimiento. Pulsa Editar datos para resolver otro caso.')));
+    for(const t of finalC){
+      const r=t[5](Object.fromEntries(t[6].map(x=>[x.key,x.example])));
+      const panel=element('details',{class:'panel finalcase'},element('summary',{},t[2]),element('p',{class:'answer'},r.answer),link(t[0],'Editar datos ↗',{class:'button primary'}));
+      if(r.table)panel.append(renderTable(r.table));
+      panel.append(element('ol',{class:'steps'},...r.steps.map(x=>element('li',{},x))));root.append(panel);
+    }
+    return;
+  }
   root.append(breadcrumbs(i),element('header',{class:'tool-head'},element('h1',{},title),element('p',{},desc)),
     element('div',{class:'grid'},...toolsCatalog.filter(t=>t[1]===i).map(card)));
 }

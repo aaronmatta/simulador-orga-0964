@@ -1817,7 +1817,7 @@ function renderTool(t){
       if(r.extra?.patterns)outcome.append(showDisplay(r.extra.patterns));
       outcome.append(element('h3',{class:'subtitle'},'Procedimiento'),
         element('ol',{class:'steps'},...r.steps.map(x=>element('li',{},x))));
-      const lab=visual(id,snapshot,r,patch=>{
+      const lab=group===15?element('div',{hidden:''}):visual(id,snapshot,r,patch=>{
         const previous=lab.getBoundingClientRect().top;
         Object.entries(patch).forEach(([key,value])=>setVal(key,value));
         drafts.set(id,values());
